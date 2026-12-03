@@ -663,17 +663,18 @@ async test "async span exporter posts protobuf to collector" {
 
   @async.with_task_group(group => {
     let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
-    let port = server.addr.port()
+    let port = server.local_addr().port
     group.spawn_bg(no_wait=true, () => {
+      defer server.close()
       server.run_forever(
-        (request, body, conn) => {
+        (request, conn) => {
           received_path.val = request.path
           for key, value in request.headers {
             if key == "content-type" {
               received_content_type.val = value
             }
           }
-          received_body.val = body.read_all().binary()
+          received_body.val = conn.read_all()
           conn..send_response(200, "OK").end_response()
         },
         max_connections=1,
@@ -711,17 +712,18 @@ async test "async span exporter posts json to collector" {
 
   @async.with_task_group(group => {
     let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
-    let port = server.addr.port()
+    let port = server.local_addr().port
     group.spawn_bg(no_wait=true, () => {
+      defer server.close()
       server.run_forever(
-        (request, body, conn) => {
+        (request, conn) => {
           received_path.val = request.path
           for key, value in request.headers {
             if key == "content-type" {
               received_content_type.val = value
             }
           }
-          received_body.val = body.read_all().binary()
+          received_body.val = conn.read_all()
           conn.send_response(200, "OK", extra_headers={
             "content-type": "application/json",
           })

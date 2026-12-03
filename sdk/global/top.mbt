@@ -129,7 +129,7 @@ pub fn meter(
 /// - https://opentelemetry.io/docs/specs/otel/logs/sdk/#batching-processor
 /// - https://opentelemetry.io/docs/specs/otel/metrics/sdk/#periodic-exporting-metricreader
 pub fn spawn_background_tasks(
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   allow_failure~ : Bool = false,
 ) -> Unit {
   tracer_provider_ref.val.spawn_batch_processor_tasks(group, allow_failure~)

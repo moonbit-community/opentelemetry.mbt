@@ -1,7 +1,8 @@
 ///|
+#derive(Eq)
 pub(all) struct ExportTraceServiceRequest {
   mut resource_spans : Array[@v12.ResourceSpans]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExportTraceServiceRequest with fn size_of(self) {
@@ -124,9 +125,10 @@ pub impl @protobuf.AsyncWrite for ExportTraceServiceRequest with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ExportTraceServiceResponse {
   mut partial_success : ExportTracePartialSuccess
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExportTraceServiceResponse with fn size_of(self) {
@@ -245,10 +247,11 @@ pub impl @protobuf.AsyncWrite for ExportTraceServiceResponse with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ExportTracePartialSuccess {
   mut rejected_spans : Int64
   mut error_message : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExportTracePartialSuccess with fn size_of(self) {

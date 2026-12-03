@@ -49,7 +49,7 @@ pub async fn DelayedHttpServer::wait_until_requested(
 /// TODO: Replace this mock timeout helper with a delay proxy in front of a
 /// real otelcol once the integration runner can manage both processes.
 pub async fn start_delayed_http_server(
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   response_delay_millis~ : Int32 = 300,
 ) -> DelayedHttpServer {
   let server = @http.Server(
@@ -61,22 +61,20 @@ pub async fn start_delayed_http_server(
   }
   let request_count = Ref(0)
   let request_path = Ref("")
+  let port = server.local_addr().port
   group.spawn_bg(no_wait=true, () => {
+    defer server.close()
     server.run_forever(
-      (request, body, _conn) => {
+      (request, conn) => {
         request_count.val = request_count.val + 1
         request_path.val = request.path
-        ignore(body.read_all())
+        ignore(conn.read_all())
         @async.sleep(response_delay_millis)
       },
       max_connections=1,
     )
   })
-  {
-    endpoint: "http://127.0.0.1:\{server.addr.port()}",
-    request_count,
-    request_path,
-  }
+  { endpoint: "http://127.0.0.1:\{port}", request_count, request_path, }
 }
 
 ///|
@@ -160,12 +158,12 @@ fn non_empty_lines(text : String) -> Array[String] {
 pub async fn[T : @json.FromJson] read_json_file(
   path : StringView,
 ) -> Result[T, String] {
-  decode_json_text(@fs.read_file(path).text())
+  decode_json_text(@fs.read_text(path))
 }
 
 ///|
 pub async fn read_json_value_file(path : StringView) -> Result[Json, String] {
-  let text = @fs.read_file(path).text()
+  let text = @fs.read_text(path)
   let json = @json.parse(text) catch { _ => return Err("invalid json file") }
   Ok(json)
 }
@@ -217,7 +215,7 @@ pub async fn[T : @json.FromJson] wait_for_latest_matching_record(
   let attempts = if attempts <= 0 { 1 } else { attempts }
   let mut last_error = "no matching record found for \{description}"
   for _ in 0..<attempts {
-    let text = @fs.read_file(path).text() catch {
+    let text = @fs.read_text(path) catch {
       err => {
         last_error = @debug.to_string(err)
         @async.sleep(sleep_millis)
@@ -244,7 +242,7 @@ pub async fn wait_for_latest_matching_json(
   let attempts = if attempts <= 0 { 1 } else { attempts }
   let mut last_error = "no matching json record found for \{description}"
   for _ in 0..<attempts {
-    let text = @fs.read_file(path).text() catch {
+    let text = @fs.read_text(path) catch {
       err => {
         last_error = @debug.to_string(err)
         @async.sleep(sleep_millis)

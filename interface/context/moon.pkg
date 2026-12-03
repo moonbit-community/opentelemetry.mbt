@@ -3,6 +3,4 @@ import {
   "moonbit-community/opentelemetry/interface/common",
 }
 
-options(
-  backend: [ "native" ],
-)
+supported_targets = "native+wasm"

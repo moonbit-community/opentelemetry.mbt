@@ -1,8 +1,6 @@
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/http",
-  "moonbitlang/async/io",
-  "moonbitlang/async/socket",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/http",
   "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
@@ -25,6 +23,8 @@ import {
   "moonbit-community/opentelemetry/sdk/trace" @sdktrace,
 }
 
-options(
-  backend: [ "native" ],
-)
+import {
+  "moonbitlang/core/async/socket",
+} for "wbtest"
+
+supported_targets = "native+wasm"

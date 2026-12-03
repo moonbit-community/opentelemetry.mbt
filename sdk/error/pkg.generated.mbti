@@ -3,6 +3,7 @@ package "moonbit-community/opentelemetry/sdk/error"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -21,13 +22,14 @@ pub fn timeout(Int32) -> Result[Unit, OTelSdkError]
 // Errors
 
 // Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum OTelSdkError {
   AlreadyShutdown
   Timeout(Int32)
   InvalidArgument(String)
   InternalFailure(String)
   ExportFailure(String, String)
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn OTelSdkError::compare(Self, Self) -> Int32
 pub fn OTelSdkError::equal(Self, Self) -> Bool
 pub fn OTelSdkError::hash(Self) -> Int32
@@ -37,7 +39,7 @@ pub fn OTelSdkError::op_ge(Self, Self) -> Bool
 pub fn OTelSdkError::op_gt(Self, Self) -> Bool
 pub fn OTelSdkError::op_le(Self, Self) -> Bool
 pub fn OTelSdkError::op_lt(Self, Self) -> Bool
-pub fn OTelSdkError::to_json(Self) -> Json
+pub fn OTelSdkError::to_json(Self) -> @json.Json
 pub fn OTelSdkError::to_repr(Self) -> @debug.Repr
 
 // Type aliases

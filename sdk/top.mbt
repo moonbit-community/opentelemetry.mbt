@@ -461,7 +461,7 @@ pub fn set_meter_provider(provider : @metrics.SdkMeterProvider) -> Unit {
 /// - https://opentelemetry.io/docs/specs/otel/logs/sdk/#batching-processor
 /// - https://opentelemetry.io/docs/specs/otel/metrics/sdk/#periodic-exporting-metricreader
 pub fn spawn_background_tasks(
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   allow_failure~ : Bool = false,
 ) -> Unit {
   @global.spawn_background_tasks(group, allow_failure~)

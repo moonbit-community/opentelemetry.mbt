@@ -82,12 +82,14 @@ test("generator declares trait method promotion explicitly", () => {
     "}",
     "",
   ].join("\n");
-  const output = generator.addExplicitExtends(source);
+  const output = generator.postprocessTopMbt(source);
 
+  assert.ok(output.startsWith("#derive(Eq)\npub(all) struct Foo {"));
+  assert.equal(output.includes("} derive("), false);
   assert.match(output, /pub extend Foo with Eq::\{equal, not_equal\}/);
   assert.match(output, /pub extend Foo with @protobuf\.Read::\{read, read_with_limit\}/);
   assert.equal(output.includes("@protobuf.AsyncRead::"), false);
-  assert.equal(generator.addExplicitExtends(output), output);
+  assert.equal(generator.postprocessTopMbt(output), output);
 });
 
 test("generator handles fallible Base64 decoding without duplicate handlers", () => {

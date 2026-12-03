@@ -5,6 +5,7 @@ import {
   "moonbit-community/opentelemetry/interface/baggage",
   "moonbit-community/opentelemetry/interface/common",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -12,11 +13,12 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct Context {
   span_context : @common.SpanContext?
   baggage : @baggage.Baggage
   suppress_telemetry : Bool
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn Context::baggage(Self) -> @baggage.Baggage
 pub fn Context::default() -> Self
 pub fn Context::empty() -> Self
@@ -26,7 +28,7 @@ pub fn Context::is_telemetry_suppressed(Self) -> Bool
 pub fn Context::new() -> Self
 pub fn Context::not_equal(Self, Self) -> Bool
 pub fn Context::span_context(Self) -> @common.SpanContext?
-pub fn Context::to_json(Self) -> Json
+pub fn Context::to_json(Self) -> @json.Json
 pub fn Context::to_repr(Self) -> @debug.Repr
 pub fn Context::with_baggage(Self, @baggage.Baggage) -> Self
 pub fn Context::with_baggage_item(Self, StringView, StringView, metadata? : @baggage.BaggageMetadata) -> Self

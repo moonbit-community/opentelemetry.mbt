@@ -4,6 +4,7 @@ package "moonbit-community/opentelemetry/sdk/resource"
 import {
   "moonbit-community/opentelemetry/interface/common",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -16,10 +17,11 @@ pub fn telemetry_resource_detector() -> ResourceDetector
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct Resource {
   attributes : Map[String, @common.Value]
   schema_url : String?
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn Resource::attributes(Self) -> Map[String, @common.Value]
 pub fn Resource::builder() -> ResourceBuilder
 pub fn Resource::builder_empty() -> ResourceBuilder
@@ -33,7 +35,7 @@ pub fn Resource::merge(Self, Self) -> Self
 pub fn Resource::new(ArrayView[@common.KeyValue]) -> Self
 pub fn Resource::not_equal(Self, Self) -> Bool
 pub fn Resource::schema_url(Self) -> String?
-pub fn Resource::to_json(Self) -> Json
+pub fn Resource::to_json(Self) -> @json.Json
 pub fn Resource::to_repr(Self) -> @debug.Repr
 pub impl Default for Resource
 

@@ -5,8 +5,9 @@ import {
   "moonbit-community/opentelemetry/interface/common",
   "moonbit-community/opentelemetry/sdk/error",
   "moonbit-community/opentelemetry/sdk/resource",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
   "moonbitlang/core/ref",
 }
 
@@ -15,14 +16,15 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) enum Aggregation {
   Sum(Number)
   Gauge(Number)
   Histogram(HistogramSummary)
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn Aggregation::equal(Self, Self) -> Bool
 pub fn Aggregation::not_equal(Self, Self) -> Bool
-pub fn Aggregation::to_json(Self) -> Json
+pub fn Aggregation::to_json(Self) -> @json.Json
 pub fn Aggregation::to_repr(Self) -> @debug.Repr
 
 pub struct Counter {
@@ -100,15 +102,16 @@ pub fn HistogramBuilder::build(Self) -> Histogram
 pub fn HistogramBuilder::with_description(Self, StringView) -> Self
 pub fn HistogramBuilder::with_unit(Self, StringView) -> Self
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct HistogramSummary {
   count : Int64
   sum : Number
   min : Number?
   max : Number?
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn HistogramSummary::equal(Self, Self) -> Bool
 pub fn HistogramSummary::not_equal(Self, Self) -> Bool
-pub fn HistogramSummary::to_json(Self) -> Json
+pub fn HistogramSummary::to_json(Self) -> @json.Json
 pub fn HistogramSummary::to_repr(Self) -> @debug.Repr
 
 pub struct InMemoryMetricExporter {
@@ -121,18 +124,20 @@ pub fn InMemoryMetricExporter::reset(Self) -> Unit
 
 type InMemoryMetricExporterState
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct Instrument {
   name : String
   description : String?
   unit : String?
   kind : InstrumentKind
   instrumentation_scope : @common.InstrumentationScope
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn Instrument::equal(Self, Self) -> Bool
 pub fn Instrument::not_equal(Self, Self) -> Bool
-pub fn Instrument::to_json(Self) -> Json
+pub fn Instrument::to_json(Self) -> @json.Json
 pub fn Instrument::to_repr(Self) -> @debug.Repr
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum InstrumentKind {
   Counter
   UpDownCounter
@@ -141,7 +146,7 @@ pub(all) enum InstrumentKind {
   ObservableCounter
   ObservableUpDownCounter
   ObservableGauge
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn InstrumentKind::compare(Self, Self) -> Int32
 pub fn InstrumentKind::equal(Self, Self) -> Bool
 pub fn InstrumentKind::hash(Self) -> Int32
@@ -151,7 +156,7 @@ pub fn InstrumentKind::op_ge(Self, Self) -> Bool
 pub fn InstrumentKind::op_gt(Self, Self) -> Bool
 pub fn InstrumentKind::op_le(Self, Self) -> Bool
 pub fn InstrumentKind::op_lt(Self, Self) -> Bool
-pub fn InstrumentKind::to_json(Self) -> Json
+pub fn InstrumentKind::to_json(Self) -> @json.Json
 pub fn InstrumentKind::to_repr(Self) -> @debug.Repr
 
 pub struct ManualReader {
@@ -174,6 +179,7 @@ type ManualReaderState
 
 type MeterProviderState
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct MetricData {
   name : String
   description : String?
@@ -184,10 +190,10 @@ pub struct MetricData {
   time_unix_nano : Int64
   resource : @resource.Resource
   instrumentation_scope : @common.InstrumentationScope
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn MetricData::equal(Self, Self) -> Bool
 pub fn MetricData::not_equal(Self, Self) -> Bool
-pub fn MetricData::to_json(Self) -> Json
+pub fn MetricData::to_json(Self) -> @json.Json
 pub fn MetricData::to_repr(Self) -> @debug.Repr
 
 pub struct MetricExporter {
@@ -203,14 +209,15 @@ pub fn MetricExporter::new(async (ArrayView[MetricData]) -> Result[Unit, @error.
 pub async fn MetricExporter::shutdown(Self) -> Result[Unit, @error.OTelSdkError]
 pub async fn MetricExporter::shutdown_with_timeout(Self, Int32) -> Result[Unit, @error.OTelSdkError]
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) enum Number {
   Int64(Int64)
   UInt64(UInt64)
   Double(Double)
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn Number::equal(Self, Self) -> Bool
 pub fn Number::not_equal(Self, Self) -> Bool
-pub fn Number::to_json(Self) -> Json
+pub fn Number::to_json(Self) -> @json.Json
 pub fn Number::to_repr(Self) -> @debug.Repr
 
 pub struct ObservableCounter {
@@ -386,7 +393,7 @@ pub fn SdkMeterProvider::meter(Self, StringView, version? : String?, schema_url?
 pub fn SdkMeterProvider::resource(Self) -> @resource.Resource
 pub async fn SdkMeterProvider::shutdown(Self) -> Result[Unit, @error.OTelSdkError]
 pub async fn SdkMeterProvider::shutdown_with_timeout(Self, Int32) -> Result[Unit, @error.OTelSdkError]
-pub fn SdkMeterProvider::spawn_periodic_readers(Self, @async.TaskGroup[Unit], allow_failure? : Bool) -> Unit
+pub fn SdkMeterProvider::spawn_periodic_readers(Self, @async.TaskGroup, allow_failure? : Bool) -> Unit
 
 pub struct SdkMeterProviderBuilder {
   mut resource : @resource.Resource
@@ -403,6 +410,7 @@ pub fn SdkMeterProviderBuilder::with_reader(Self, ManualReader) -> Self
 pub fn SdkMeterProviderBuilder::with_resource(Self, @resource.Resource) -> Self
 pub fn SdkMeterProviderBuilder::with_view(Self, (Instrument) -> Stream?) -> Self
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct Stream {
   name : String?
   description : String?
@@ -410,23 +418,24 @@ pub struct Stream {
   aggregation : StreamAggregation?
   allowed_attribute_keys : Array[String]?
   cardinality_limit : Int32?
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn Stream::builder() -> StreamBuilder
 pub fn Stream::equal(Self, Self) -> Bool
 pub fn Stream::not_equal(Self, Self) -> Bool
-pub fn Stream::to_json(Self) -> Json
+pub fn Stream::to_json(Self) -> @json.Json
 pub fn Stream::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) enum StreamAggregation {
   Default
   Drop
   Sum
   LastValue
   Histogram
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn StreamAggregation::equal(Self, Self) -> Bool
 pub fn StreamAggregation::not_equal(Self, Self) -> Bool
-pub fn StreamAggregation::to_json(Self) -> Json
+pub fn StreamAggregation::to_json(Self) -> @json.Json
 pub fn StreamAggregation::to_repr(Self) -> @debug.Repr
 
 pub struct StreamBuilder {
@@ -447,11 +456,12 @@ pub fn StreamBuilder::with_unit(Self, StringView) -> Self
 
 type SyncInstrumentState
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum Temporality {
   Cumulative
   Delta
   LowMemory
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn Temporality::compare(Self, Self) -> Int32
 pub fn Temporality::equal(Self, Self) -> Bool
 pub fn Temporality::hash(Self) -> Int32
@@ -461,7 +471,7 @@ pub fn Temporality::op_ge(Self, Self) -> Bool
 pub fn Temporality::op_gt(Self, Self) -> Bool
 pub fn Temporality::op_le(Self, Self) -> Bool
 pub fn Temporality::op_lt(Self, Self) -> Bool
-pub fn Temporality::to_json(Self) -> Json
+pub fn Temporality::to_json(Self) -> @json.Json
 pub fn Temporality::to_repr(Self) -> @debug.Repr
 
 pub struct UInt64Counter {

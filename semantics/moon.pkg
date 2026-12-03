@@ -5,3 +5,5 @@ import {
   "moonbit-community/opentelemetry/semantics/resource",
   "moonbit-community/opentelemetry/semantics/trace",
 } for "test"
+
+supported_targets = "native+wasm"

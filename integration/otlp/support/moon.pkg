@@ -1,8 +1,8 @@
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/http",
-  "moonbitlang/async/fs",
-  "moonbitlang/async/socket",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/socket",
   "moonbitlang/core/debug",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
@@ -11,6 +11,4 @@ import {
   "moonbit-community/opentelemetry/protocol/trace/v1" @otlp_trace,
 }
 
-options(
-  backend: [ "native" ],
-)
+supported_targets = "native+wasm"

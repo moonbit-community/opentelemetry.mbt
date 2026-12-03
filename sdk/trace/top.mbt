@@ -5,13 +5,14 @@
 /// systems. It affects how backends render service maps and client/server
 /// relationships.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#spankind
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum SpanKind {
   Internal
   Client
   Server
   Producer
   Consumer
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend SpanKind with Eq::{not_equal, equal}
@@ -31,11 +32,12 @@ pub extend SpanKind with Debug::{to_repr}
 ///|
 /// OpenTelemetry status code attached to a completed span.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#set-status
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum StatusCode {
   Unset
   Ok
   Error
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend StatusCode with Eq::{not_equal, equal}
@@ -55,10 +57,11 @@ pub extend StatusCode with Debug::{to_repr}
 ///|
 /// Span status consisting of a code and optional description.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#set-status
+#derive(Eq, ToJson, Debug)
 pub struct Status {
   code : StatusCode
   description : String?
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend Status with Eq::{not_equal, equal}
@@ -72,12 +75,13 @@ pub extend Status with Debug::{to_repr}
 ///|
 /// Event recorded on a span timeline.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#add-events
+#derive(Eq, ToJson, Debug)
 pub struct SpanEvent {
   name : String
   timestamp_unix_nano : Int64
   attributes : Array[@common.KeyValue]
   dropped_attributes_count : Int32
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend SpanEvent with Eq::{not_equal, equal}
@@ -91,11 +95,12 @@ pub extend SpanEvent with Debug::{to_repr}
 ///|
 /// Link from one span to another span context.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#link
+#derive(Eq, ToJson, Debug)
 pub struct SpanLink {
   span_context : @common.SpanContext
   attributes : Array[@common.KeyValue]
   dropped_attributes_count : Int32
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend SpanLink with Eq::{not_equal, equal}
@@ -109,13 +114,14 @@ pub extend SpanLink with Debug::{to_repr}
 ///|
 /// Per-span limits for attributes, events, and links.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/sdk/#span-limits
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub struct SpanLimits {
   max_attributes_per_span : Int32
   max_events_per_span : Int32
   max_links_per_span : Int32
   max_attributes_per_event : Int32
   max_attributes_per_link : Int32
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend SpanLimits with Eq::{not_equal, equal}
@@ -139,11 +145,12 @@ pub extend SpanLimits with Debug::{to_repr}
 /// without setting the sampled flag, and `RecordAndSample` records and marks the
 /// context as sampled for downstream services.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum SamplingDecision {
   Drop
   RecordOnly
   RecordAndSample
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend SamplingDecision with Eq::{not_equal, equal}
@@ -164,11 +171,12 @@ pub extend SamplingDecision with Debug::{to_repr}
 /// Full sampler output, including attributes and trace state to apply to the
 /// started span.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling
+#derive(Eq, ToJson, Debug)
 pub struct SamplingResult {
   decision : SamplingDecision
   attributes : Array[@common.KeyValue]
   trace_state : @common.TraceState
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend SamplingResult with Eq::{not_equal, equal}
@@ -182,6 +190,7 @@ pub extend SamplingResult with Debug::{to_repr}
 ///|
 /// Inputs provided to a sampler when a span is started.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling
+#derive(Eq, ToJson, Debug)
 pub struct SamplingParameters {
   parent_context : @context.Context
   trace_id : @common.TraceId
@@ -189,7 +198,7 @@ pub struct SamplingParameters {
   kind : SpanKind
   attributes : Array[@common.KeyValue]
   links : Array[SpanLink]
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend SamplingParameters with Eq::{not_equal, equal}
@@ -226,12 +235,13 @@ pub struct RandomIdGenerator {
 ///|
 /// Configuration for batch span processing.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/sdk/#batching-processor
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub struct BatchConfig {
   max_queue_size : Int32
   max_export_batch_size : Int32
   scheduled_delay_millis : Int32
   export_timeout_millis : Int32
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend BatchConfig with Eq::{not_equal, equal}
@@ -264,6 +274,7 @@ pub struct Config {
 ///|
 /// Immutable snapshot of a completed or in-flight span.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/sdk/#span-exporter
+#derive(Eq, ToJson, Debug)
 pub struct SpanData {
   name : String
   span_context : @common.SpanContext
@@ -280,7 +291,7 @@ pub struct SpanData {
   status : Status
   resource : @resource.Resource
   instrumentation_scope : @common.InstrumentationScope
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend SpanData with Eq::{not_equal, equal}
@@ -596,7 +607,7 @@ fn clamp_ratio(ratio : Double) -> Double {
 
 ///|
 fn trace_id_prefix(trace_id : @common.TraceId) -> Int32 {
-  @string.parse_int(trace_id.to_hex()[:8].to_owned(), base=16) catch {
+  @string.parse_int(trace_id.to_hex()[:8].to_owned(), radix=16) catch {
     _ => 0
   }
 }
@@ -639,7 +650,7 @@ fn parse_decimal(value : StringView) -> Double? {
       return None
     }
     seen_digit = true
-    let digit = Double::from_int(ch.to_int() - '0'.to_int())
+    let digit = (ch.to_int() - '0'.to_int()).to_double()
     if seen_dot {
       divisor = divisor * 10.0
       fraction = fraction + digit / divisor
@@ -1607,7 +1618,7 @@ pub fn SdkTracerProvider::resource(
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/sdk/#tracer-provider
 pub fn SdkTracerProvider::spawn_batch_processor_tasks(
   self : SdkTracerProvider,
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   allow_failure~ : Bool = false,
 ) -> Unit {
   for batch_processor in self.state.val.batch_processors {

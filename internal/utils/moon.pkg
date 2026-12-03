@@ -2,6 +2,4 @@ import {
   "moonbitlang/core/env",
 }
 
-options(
-  backend: [ "native" ],
-)
+supported_targets = "native+wasm"

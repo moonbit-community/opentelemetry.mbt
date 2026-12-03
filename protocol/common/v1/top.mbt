@@ -1,9 +1,11 @@
 ///|
+#derive(Eq)
 pub(all) struct AnyValue {
   mut value : AnyValue_Value
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum AnyValue_Value {
   StringValue(String)
   BoolValue(Bool)
@@ -14,7 +16,7 @@ pub(all) enum AnyValue_Value {
   BytesValue(Bytes)
   StringValueStrindex(Int32)
   NotSet
-} derive(Eq)
+}
 
 ///|
 pub impl Default for AnyValue_Value with fn default() -> AnyValue_Value {
@@ -332,9 +334,10 @@ pub impl @protobuf.AsyncWrite for AnyValue with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ArrayValue {
   mut values : Array[AnyValue]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ArrayValue with fn size_of(self) {
@@ -449,9 +452,10 @@ pub impl @protobuf.AsyncWrite for ArrayValue with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct KeyValueList {
   mut values : Array[KeyValue]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for KeyValueList with fn size_of(self) {
@@ -566,11 +570,12 @@ pub impl @protobuf.AsyncWrite for KeyValueList with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct KeyValue {
   mut key : String
   mut value : AnyValue
   mut key_strindex : Int32
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for KeyValue with fn size_of(self) {
@@ -715,12 +720,13 @@ pub impl @protobuf.AsyncWrite for KeyValue with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct InstrumentationScope {
   mut name : String
   mut version : String
   mut attributes : Array[KeyValue]
   mut dropped_attributes_count : UInt32
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for InstrumentationScope with fn size_of(self) {
@@ -891,12 +897,13 @@ pub impl @protobuf.AsyncWrite for InstrumentationScope with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct EntityRef {
   mut schema_url : String
   mut type_ : String
   mut id_keys : Array[String]
   mut description_keys : Array[String]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for EntityRef with fn size_of(self) {

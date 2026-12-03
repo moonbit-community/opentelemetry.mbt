@@ -7,6 +7,7 @@ import {
   "moonbit-community/opentelemetry/sdk/metrics",
   "moonbit-community/opentelemetry/sdk/trace",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
   "moonbitlang/core/ref",
 }
 
@@ -60,10 +61,11 @@ pub const OTEL_EXPORTER_OTLP_TRACES_TIMEOUT : String = "OTEL_EXPORTER_OTLP_TRACE
 // Errors
 
 // Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum Compression {
   Gzip
   Zstd
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn Compression::compare(Self, Self) -> Int32
 pub fn Compression::equal(Self, Self) -> Bool
 pub fn Compression::hash(Self) -> Int32
@@ -73,14 +75,15 @@ pub fn Compression::op_ge(Self, Self) -> Bool
 pub fn Compression::op_gt(Self, Self) -> Bool
 pub fn Compression::op_le(Self, Self) -> Bool
 pub fn Compression::op_lt(Self, Self) -> Bool
-pub fn Compression::to_json(Self) -> Json
+pub fn Compression::to_json(Self) -> @json.Json
 pub fn Compression::to_repr(Self) -> @debug.Repr
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum ExporterBuildError {
   InvalidConfig(String, String)
   UnsupportedProtocol(String)
   UnsupportedCompressionAlgorithm(String)
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn ExporterBuildError::compare(Self, Self) -> Int32
 pub fn ExporterBuildError::equal(Self, Self) -> Bool
 pub fn ExporterBuildError::hash(Self) -> Int32
@@ -90,7 +93,7 @@ pub fn ExporterBuildError::op_ge(Self, Self) -> Bool
 pub fn ExporterBuildError::op_gt(Self, Self) -> Bool
 pub fn ExporterBuildError::op_le(Self, Self) -> Bool
 pub fn ExporterBuildError::op_lt(Self, Self) -> Bool
-pub fn ExporterBuildError::to_json(Self) -> Json
+pub fn ExporterBuildError::to_json(Self) -> @json.Json
 pub fn ExporterBuildError::to_repr(Self) -> @debug.Repr
 
 pub struct LogExporter {
@@ -154,11 +157,12 @@ pub fn MetricExporterBuilder::with_protocol(Self, Protocol) -> Self
 pub fn MetricExporterBuilder::with_temporality(Self, @metrics.Temporality) -> Self
 pub fn MetricExporterBuilder::with_timeout(Self, Int32) -> Self
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum Protocol {
   Grpc
   HttpBinary
   HttpJson
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn Protocol::compare(Self, Self) -> Int32
 pub fn Protocol::default() -> Self
 pub fn Protocol::equal(Self, Self) -> Bool
@@ -169,7 +173,7 @@ pub fn Protocol::op_ge(Self, Self) -> Bool
 pub fn Protocol::op_gt(Self, Self) -> Bool
 pub fn Protocol::op_le(Self, Self) -> Bool
 pub fn Protocol::op_lt(Self, Self) -> Bool
-pub fn Protocol::to_json(Self) -> Json
+pub fn Protocol::to_json(Self) -> @json.Json
 pub fn Protocol::to_repr(Self) -> @debug.Repr
 pub impl Default for Protocol
 

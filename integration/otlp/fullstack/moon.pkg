@@ -1,5 +1,5 @@
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/debug",
   "moonbit-community/opentelemetry" @otel,
   "moonbit-community/opentelemetry/interface/global",
@@ -16,6 +16,4 @@ import {
 
 max_concurrent_tests = 1
 
-options(
-  backend: [ "native" ],
-)
+supported_targets = "native+wasm"

@@ -4,6 +4,7 @@
 /// The 24 slots let bridges preserve finer-grained severity from existing
 /// logging frameworks.
 /// Spec: https://opentelemetry.io/docs/specs/otel/logs/data-model/#field-severitynumber
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum SeverityNumber {
   Trace
   Trace2
@@ -29,7 +30,7 @@ pub(all) enum SeverityNumber {
   Fatal2
   Fatal3
   Fatal4
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend SeverityNumber with Eq::{not_equal, equal}
@@ -52,6 +53,7 @@ pub extend SeverityNumber with Debug::{to_repr}
 /// Use `Map` and `Array` when the backend should receive structured payloads
 /// rather than preformatted strings.
 /// Spec: https://opentelemetry.io/docs/specs/otel/common/#anyvalue
+#derive(Eq, ToJson, Debug)
 pub(all) enum AnyValue {
   Bool(Bool)
   Int64(Int64)
@@ -60,7 +62,7 @@ pub(all) enum AnyValue {
   Bytes(Bytes)
   Array(Array[AnyValue])
   Map(Array[KeyValue])
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend AnyValue with Eq::{not_equal, equal}
@@ -74,10 +76,11 @@ pub extend AnyValue with Debug::{to_repr}
 ///|
 /// Structured log attribute key/value pair.
 /// Spec: https://opentelemetry.io/docs/specs/otel/logs/data-model/#field-attributes
+#derive(Eq, ToJson, Debug)
 pub struct KeyValue {
   key : @common.Key
   value : AnyValue
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend KeyValue with Eq::{not_equal, equal}
@@ -91,6 +94,7 @@ pub extend KeyValue with Debug::{to_repr}
 ///|
 /// Immutable log payload exported by processors and exporters.
 /// Spec: https://opentelemetry.io/docs/specs/otel/logs/sdk/#additional-logrecord-interfaces
+#derive(Eq, ToJson, Debug)
 pub struct LogRecord {
   event_name : String?
   target : String?
@@ -103,7 +107,7 @@ pub struct LogRecord {
   trace_context : @common.SpanContext?
   resource : @resource.Resource
   instrumentation_scope : @common.InstrumentationScope
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend LogRecord with Eq::{not_equal, equal}
@@ -160,12 +164,13 @@ pub struct BatchLogProcessor {
 ///|
 /// Configuration for batch log processing.
 /// Spec: https://opentelemetry.io/docs/specs/otel/logs/sdk/#batching-processor
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub struct BatchConfig {
   max_queue_size : Int32
   max_export_batch_size : Int32
   scheduled_delay_millis : Int32
   export_timeout_millis : Int32
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend BatchConfig with Eq::{not_equal, equal}
@@ -762,7 +767,7 @@ pub fn SdkLoggerProvider::resource(
 /// Spec: https://opentelemetry.io/docs/specs/otel/logs/sdk/#loggerprovider
 pub fn SdkLoggerProvider::spawn_batch_processor_tasks(
   self : SdkLoggerProvider,
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   allow_failure~ : Bool = false,
 ) -> Unit {
   for batch_processor in self.state.val.batch_processors {

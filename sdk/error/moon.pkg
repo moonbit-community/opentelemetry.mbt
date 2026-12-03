@@ -1,3 +1,1 @@
-options(
-  backend: [ "native" ],
-)
+supported_targets = "native+wasm"

@@ -6,8 +6,9 @@ import {
   "moonbit-community/opentelemetry/interface/context",
   "moonbit-community/opentelemetry/sdk/error",
   "moonbit-community/opentelemetry/sdk/resource",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
   "moonbitlang/core/ref",
 }
 
@@ -16,12 +17,13 @@ import {
 // Errors
 
 // Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub struct BatchConfig {
   max_queue_size : Int32
   max_export_batch_size : Int32
   scheduled_delay_millis : Int32
   export_timeout_millis : Int32
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn BatchConfig::compare(Self, Self) -> Int32
 pub fn BatchConfig::default() -> Self
 pub fn BatchConfig::equal(Self, Self) -> Bool
@@ -33,7 +35,7 @@ pub fn BatchConfig::op_ge(Self, Self) -> Bool
 pub fn BatchConfig::op_gt(Self, Self) -> Bool
 pub fn BatchConfig::op_le(Self, Self) -> Bool
 pub fn BatchConfig::op_lt(Self, Self) -> Bool
-pub fn BatchConfig::to_json(Self) -> Json
+pub fn BatchConfig::to_json(Self) -> @json.Json
 pub fn BatchConfig::to_repr(Self) -> @debug.Repr
 pub impl Default for BatchConfig
 
@@ -98,11 +100,12 @@ pub fn Sampler::should_sample(Self, SamplingParameters) -> SamplingResult
 pub fn Sampler::trace_id_ratio(Double) -> Self
 pub impl Default for Sampler
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum SamplingDecision {
   Drop
   RecordOnly
   RecordAndSample
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn SamplingDecision::compare(Self, Self) -> Int32
 pub fn SamplingDecision::equal(Self, Self) -> Bool
 pub fn SamplingDecision::hash(Self) -> Int32
@@ -112,9 +115,10 @@ pub fn SamplingDecision::op_ge(Self, Self) -> Bool
 pub fn SamplingDecision::op_gt(Self, Self) -> Bool
 pub fn SamplingDecision::op_le(Self, Self) -> Bool
 pub fn SamplingDecision::op_lt(Self, Self) -> Bool
-pub fn SamplingDecision::to_json(Self) -> Json
+pub fn SamplingDecision::to_json(Self) -> @json.Json
 pub fn SamplingDecision::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct SamplingParameters {
   parent_context : @context.Context
   trace_id : @common.TraceId
@@ -122,21 +126,22 @@ pub struct SamplingParameters {
   kind : SpanKind
   attributes : Array[@common.KeyValue]
   links : Array[SpanLink]
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn SamplingParameters::equal(Self, Self) -> Bool
 pub fn SamplingParameters::not_equal(Self, Self) -> Bool
-pub fn SamplingParameters::to_json(Self) -> Json
+pub fn SamplingParameters::to_json(Self) -> @json.Json
 pub fn SamplingParameters::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct SamplingResult {
   decision : SamplingDecision
   attributes : Array[@common.KeyValue]
   trace_state : @common.TraceState
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn SamplingResult::equal(Self, Self) -> Bool
 pub fn SamplingResult::new(SamplingDecision, attributes? : ArrayView[@common.KeyValue], trace_state? : @common.TraceState) -> Self
 pub fn SamplingResult::not_equal(Self, Self) -> Bool
-pub fn SamplingResult::to_json(Self) -> Json
+pub fn SamplingResult::to_json(Self) -> @json.Json
 pub fn SamplingResult::to_repr(Self) -> @debug.Repr
 
 pub struct SdkTracer {
@@ -154,7 +159,7 @@ pub fn SdkTracerProvider::into_tracer_provider(Self) -> @moonbit-community/opent
 pub fn SdkTracerProvider::resource(Self) -> @resource.Resource
 pub async fn SdkTracerProvider::shutdown(Self) -> Result[Unit, @error.OTelSdkError]
 pub async fn SdkTracerProvider::shutdown_with_timeout(Self, Int32) -> Result[Unit, @error.OTelSdkError]
-pub fn SdkTracerProvider::spawn_batch_processor_tasks(Self, @async.TaskGroup[Unit], allow_failure? : Bool) -> Unit
+pub fn SdkTracerProvider::spawn_batch_processor_tasks(Self, @async.TaskGroup, allow_failure? : Bool) -> Unit
 pub fn SdkTracerProvider::tracer(Self, StringView, version? : String?, schema_url? : String?, attributes? : ArrayView[@common.KeyValue]) -> SdkTracer
 
 pub struct SdkTracerProviderBuilder {
@@ -193,6 +198,7 @@ pub fn Span::snapshot(Self) -> SpanData
 pub fn Span::span_context(Self) -> @common.SpanContext
 pub fn Span::update_name(Self, StringView) -> Unit
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct SpanData {
   name : String
   span_context : @common.SpanContext
@@ -209,22 +215,23 @@ pub struct SpanData {
   status : Status
   resource : @resource.Resource
   instrumentation_scope : @common.InstrumentationScope
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn SpanData::equal(Self, Self) -> Bool
 pub fn SpanData::not_equal(Self, Self) -> Bool
-pub fn SpanData::to_json(Self) -> Json
+pub fn SpanData::to_json(Self) -> @json.Json
 pub fn SpanData::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct SpanEvent {
   name : String
   timestamp_unix_nano : Int64
   attributes : Array[@common.KeyValue]
   dropped_attributes_count : Int32
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn SpanEvent::equal(Self, Self) -> Bool
 pub fn SpanEvent::new(StringView, attributes? : ArrayView[@common.KeyValue], timestamp_unix_nano? : Int64, dropped_attributes_count? : Int32) -> Self
 pub fn SpanEvent::not_equal(Self, Self) -> Bool
-pub fn SpanEvent::to_json(Self) -> Json
+pub fn SpanEvent::to_json(Self) -> @json.Json
 pub fn SpanEvent::to_repr(Self) -> @debug.Repr
 
 pub struct SpanExporter {
@@ -240,13 +247,14 @@ pub fn SpanExporter::new(async (ArrayView[SpanData]) -> Result[Unit, @error.OTel
 pub async fn SpanExporter::shutdown(Self) -> Result[Unit, @error.OTelSdkError]
 pub async fn SpanExporter::shutdown_with_timeout(Self, Int32) -> Result[Unit, @error.OTelSdkError]
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum SpanKind {
   Internal
   Client
   Server
   Producer
   Consumer
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn SpanKind::compare(Self, Self) -> Int32
 pub fn SpanKind::equal(Self, Self) -> Bool
 pub fn SpanKind::hash(Self) -> Int32
@@ -256,16 +264,17 @@ pub fn SpanKind::op_ge(Self, Self) -> Bool
 pub fn SpanKind::op_gt(Self, Self) -> Bool
 pub fn SpanKind::op_le(Self, Self) -> Bool
 pub fn SpanKind::op_lt(Self, Self) -> Bool
-pub fn SpanKind::to_json(Self) -> Json
+pub fn SpanKind::to_json(Self) -> @json.Json
 pub fn SpanKind::to_repr(Self) -> @debug.Repr
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub struct SpanLimits {
   max_attributes_per_span : Int32
   max_events_per_span : Int32
   max_links_per_span : Int32
   max_attributes_per_event : Int32
   max_attributes_per_link : Int32
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn SpanLimits::compare(Self, Self) -> Int32
 pub fn SpanLimits::default() -> Self
 pub fn SpanLimits::equal(Self, Self) -> Bool
@@ -277,19 +286,20 @@ pub fn SpanLimits::op_ge(Self, Self) -> Bool
 pub fn SpanLimits::op_gt(Self, Self) -> Bool
 pub fn SpanLimits::op_le(Self, Self) -> Bool
 pub fn SpanLimits::op_lt(Self, Self) -> Bool
-pub fn SpanLimits::to_json(Self) -> Json
+pub fn SpanLimits::to_json(Self) -> @json.Json
 pub fn SpanLimits::to_repr(Self) -> @debug.Repr
 pub impl Default for SpanLimits
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct SpanLink {
   span_context : @common.SpanContext
   attributes : Array[@common.KeyValue]
   dropped_attributes_count : Int32
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn SpanLink::equal(Self, Self) -> Bool
 pub fn SpanLink::new(@common.SpanContext, attributes? : ArrayView[@common.KeyValue], dropped_attributes_count? : Int32) -> Self
 pub fn SpanLink::not_equal(Self, Self) -> Bool
-pub fn SpanLink::to_json(Self) -> Json
+pub fn SpanLink::to_json(Self) -> @json.Json
 pub fn SpanLink::to_repr(Self) -> @debug.Repr
 
 pub struct SpanProcessor {
@@ -307,26 +317,28 @@ pub async fn SpanProcessor::shutdown_with_timeout(Self, Int32) -> Result[Unit, @
 
 type SpanState
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct Status {
   code : StatusCode
   description : String?
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn Status::default() -> Self
 pub fn Status::equal(Self, Self) -> Bool
 pub fn Status::error(description? : String?) -> Self
 pub fn Status::new(StatusCode, description? : String?) -> Self
 pub fn Status::not_equal(Self, Self) -> Bool
 pub fn Status::ok() -> Self
-pub fn Status::to_json(Self) -> Json
+pub fn Status::to_json(Self) -> @json.Json
 pub fn Status::to_repr(Self) -> @debug.Repr
 pub fn Status::unset() -> Self
 pub impl Default for Status
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum StatusCode {
   Unset
   Ok
   Error
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn StatusCode::compare(Self, Self) -> Int32
 pub fn StatusCode::equal(Self, Self) -> Bool
 pub fn StatusCode::hash(Self) -> Int32
@@ -336,7 +348,7 @@ pub fn StatusCode::op_ge(Self, Self) -> Bool
 pub fn StatusCode::op_gt(Self, Self) -> Bool
 pub fn StatusCode::op_le(Self, Self) -> Bool
 pub fn StatusCode::op_lt(Self, Self) -> Bool
-pub fn StatusCode::to_json(Self) -> Json
+pub fn StatusCode::to_json(Self) -> @json.Json
 pub fn StatusCode::to_repr(Self) -> @debug.Repr
 
 // Type aliases

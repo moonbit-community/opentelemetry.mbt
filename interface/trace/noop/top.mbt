@@ -1,7 +1,8 @@
 ///|
 /// Trivial tracer provider that always produces non-recording spans.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#behavior-of-the-api-in-the-absence-of-an-installed-sdk
-pub struct NoopTracerProvider {} derive(Default)
+#derive(Default)
+pub struct NoopTracerProvider {}
 
 ///|
 pub extend NoopTracerProvider with Default::{default}

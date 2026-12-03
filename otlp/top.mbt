@@ -73,11 +73,12 @@ pub const OTEL_EXPORTER_OTLP_LOGS_COMPRESSION : String = "OTEL_EXPORTER_OTLP_LOG
 /// The current exporter implementation supports the HTTP transports. `Grpc` is
 /// kept for API parity but rejected during exporter construction.
 /// Spec: https://opentelemetry.io/docs/specs/otel/protocol/exporter/#specify-protocol
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum Protocol {
   Grpc
   HttpBinary
   HttpJson
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend Protocol with Eq::{not_equal, equal}
@@ -108,10 +109,11 @@ pub extend Protocol with Default::{default}
 /// Compression is not implemented yet; setting it currently causes exporter
 /// construction to fail with `UnsupportedCompressionAlgorithm`.
 /// Spec: https://opentelemetry.io/docs/specs/otel/protocol/exporter/#configuration-options
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum Compression {
   Gzip
   Zstd
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend Compression with Eq::{not_equal, equal}
@@ -131,11 +133,12 @@ pub extend Compression with Debug::{to_repr}
 ///|
 /// Error returned when exporter configuration cannot be resolved.
 /// Spec: https://opentelemetry.io/docs/specs/otel/error-handling/#basic-error-handling-principles
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum ExporterBuildError {
   InvalidConfig(String, String)
   UnsupportedProtocol(String)
   UnsupportedCompressionAlgorithm(String)
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend ExporterBuildError with Eq::{not_equal, equal}
@@ -232,12 +235,6 @@ pub struct MetricExporter {
 }
 
 ///|
-#coverage.skip
-fn _socket_import_marker() -> Unit {
-  ignore(@socket.Addr::new(0U, 0))
-}
-
-///|
 fn normalize_ascii_lower(value : StringView) -> String {
   let builder = StringBuilder()
   for _, ch in value {
@@ -283,7 +280,7 @@ fn percent_decode(value : StringView) -> String {
       is_hex_digit(value[index + 1:index + 2]) &&
       is_hex_digit(value[index + 2:index + 3]) {
       let part = value[index + 1:index + 3].to_owned()
-      let decoded = @string.parse_int(part, base=16) catch { _ => -1 }
+      let decoded = @string.parse_int(part, radix=16) catch { _ => -1 }
       if decoded >= 0 && decoded < 128 {
         match decoded.to_char() {
           Some(decoded_char) => builder.write_char(decoded_char)
@@ -718,7 +715,9 @@ fn to_uint64_non_negative(value : Int64) -> UInt64 {
 
 ///|
 fn trace_flags_uint(trace_flags : @common.TraceFlags) -> UInt32 {
-  let parsed = @string.parse_int(trace_flags.to_hex(), base=16) catch { _ => 0 }
+  let parsed = @string.parse_int(trace_flags.to_hex(), radix=16) catch {
+    _ => 0
+  }
   parsed.reinterpret_as_uint()
 }
 
@@ -1441,8 +1440,8 @@ fn build_metrics_request(
 ///|
 fn format_http_failure(
   signal_name : String,
-  response : @http.Response,
-  body : &@io.Data,
+  response : @http.ResponseHeader,
+  body : @http.MessageBody,
 ) -> String {
   let body_text = body.text() catch { _ => "" }
   if body_text == "" {
@@ -1464,7 +1463,7 @@ async fn post_payload(
   }
   headers["content-type"] = content_type
   guard @async.with_timeout_opt(config.timeout_millis, () => {
-      @http.post(config.endpoint, payload, headers~)
+      @http.post_binary(config.endpoint, payload, headers~)
     })
     is Some((response, body)) else {
     return Err(

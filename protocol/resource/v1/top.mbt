@@ -1,9 +1,10 @@
 ///|
+#derive(Eq)
 pub(all) struct Resource {
   mut attributes : Array[@v1_dep.KeyValue]
   mut dropped_attributes_count : UInt32
   mut entity_refs : Array[@v1_dep.EntityRef]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Resource with fn size_of(self) {
