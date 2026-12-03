@@ -9,9 +9,10 @@ let max_len_of_all_pairs = 8192
 ///
 /// The stored text is trimmed when constructed.
 /// Spec: https://opentelemetry.io/docs/specs/otel/baggage/api/#overview
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub struct BaggageMetadata {
   metadata : String
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend BaggageMetadata with Eq::{not_equal, equal}
@@ -31,11 +32,12 @@ pub extend BaggageMetadata with Debug::{to_repr}
 ///|
 /// One baggage entry together with its metadata payload.
 /// Spec: https://opentelemetry.io/docs/specs/otel/baggage/api/#overview
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub struct KeyValueMetadata {
   key : @common.Key
   value : String
   metadata : BaggageMetadata
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend KeyValueMetadata with Eq::{not_equal, equal}
@@ -59,10 +61,11 @@ pub extend KeyValueMetadata with Debug::{to_repr}
 /// serialized size. Updates that violate those limits leave the baggage
 /// unchanged.
 /// Spec: https://opentelemetry.io/docs/specs/otel/baggage/api/#overview
+#derive(Eq, ToJson, Debug)
 pub struct Baggage {
   entries : Map[String, KeyValueMetadata]
   kv_content_len : Int32
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend Baggage with Eq::{not_equal, equal}

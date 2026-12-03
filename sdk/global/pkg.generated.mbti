@@ -7,7 +7,7 @@ import {
   "moonbit-community/opentelemetry/sdk/logs",
   "moonbit-community/opentelemetry/sdk/metrics",
   "moonbit-community/opentelemetry/sdk/trace",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 }
 
 // Values
@@ -33,7 +33,7 @@ pub fn set_tracer_provider(@trace.SdkTracerProvider) -> Unit
 
 pub async fn shutdown() -> Unit
 
-pub fn spawn_background_tasks(@async.TaskGroup[Unit], allow_failure? : Bool) -> Unit
+pub fn spawn_background_tasks(@async.TaskGroup, allow_failure? : Bool) -> Unit
 
 pub fn text_map_propagator() -> @propagation.TextMapPropagator
 

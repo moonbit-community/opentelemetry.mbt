@@ -5,6 +5,7 @@ import {
   "moonbit-community/opentelemetry/interface/common",
   "moonbit-community/opentelemetry/interface/context",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -12,27 +13,29 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct Event {
   name : String
   timestamp_unix_nano : Int64
   attributes : Array[@common.KeyValue]
   dropped_attributes_count : Int32
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn Event::equal(Self, Self) -> Bool
 pub fn Event::new(StringView, timestamp_unix_nano? : Int64, attributes? : ArrayView[@common.KeyValue], dropped_attributes_count? : Int32) -> Self
 pub fn Event::not_equal(Self, Self) -> Bool
-pub fn Event::to_json(Self) -> Json
+pub fn Event::to_json(Self) -> @json.Json
 pub fn Event::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct Link {
   span_context : @common.SpanContext
   attributes : Array[@common.KeyValue]
   dropped_attributes_count : Int32
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn Link::equal(Self, Self) -> Bool
 pub fn Link::new(@common.SpanContext, attributes? : ArrayView[@common.KeyValue], dropped_attributes_count? : Int32) -> Self
 pub fn Link::not_equal(Self, Self) -> Bool
-pub fn Link::to_json(Self) -> Json
+pub fn Link::to_json(Self) -> @json.Json
 pub fn Link::to_repr(Self) -> @debug.Repr
 
 pub struct Span {
@@ -63,6 +66,7 @@ pub fn Span::set_status(Self, Status) -> Unit
 pub fn Span::span_context(Self) -> @common.SpanContext
 pub fn Span::update_name(Self, StringView) -> Unit
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct SpanBuilder {
   span_kind : SpanKind?
   name : String
@@ -70,11 +74,11 @@ pub struct SpanBuilder {
   attributes : Array[@common.KeyValue]
   events : Array[Event]
   links : Array[Link]
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn SpanBuilder::equal(Self, Self) -> Bool
 pub fn SpanBuilder::from_name(StringView) -> Self
 pub fn SpanBuilder::not_equal(Self, Self) -> Bool
-pub fn SpanBuilder::to_json(Self) -> Json
+pub fn SpanBuilder::to_json(Self) -> @json.Json
 pub fn SpanBuilder::to_repr(Self) -> @debug.Repr
 pub fn SpanBuilder::with_attributes(Self, ArrayView[@common.KeyValue]) -> Self
 pub fn SpanBuilder::with_events(Self, ArrayView[Event]) -> Self
@@ -82,13 +86,14 @@ pub fn SpanBuilder::with_kind(Self, SpanKind) -> Self
 pub fn SpanBuilder::with_links(Self, ArrayView[Link]) -> Self
 pub fn SpanBuilder::with_start_time(Self, Int64) -> Self
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum SpanKind {
   Internal
   Client
   Server
   Producer
   Consumer
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn SpanKind::compare(Self, Self) -> Int32
 pub fn SpanKind::equal(Self, Self) -> Bool
 pub fn SpanKind::hash(Self) -> Int32
@@ -98,29 +103,31 @@ pub fn SpanKind::op_ge(Self, Self) -> Bool
 pub fn SpanKind::op_gt(Self, Self) -> Bool
 pub fn SpanKind::op_le(Self, Self) -> Bool
 pub fn SpanKind::op_lt(Self, Self) -> Bool
-pub fn SpanKind::to_json(Self) -> Json
+pub fn SpanKind::to_json(Self) -> @json.Json
 pub fn SpanKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct Status {
   code : StatusCode
   description : String?
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn Status::default() -> Self
 pub fn Status::equal(Self, Self) -> Bool
 pub fn Status::error(description? : String?) -> Self
 pub fn Status::new(StatusCode, description? : String?) -> Self
 pub fn Status::not_equal(Self, Self) -> Bool
 pub fn Status::ok() -> Self
-pub fn Status::to_json(Self) -> Json
+pub fn Status::to_json(Self) -> @json.Json
 pub fn Status::to_repr(Self) -> @debug.Repr
 pub fn Status::unset() -> Self
 pub impl Default for Status
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum StatusCode {
   Unset
   Ok
   Error
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn StatusCode::compare(Self, Self) -> Int32
 pub fn StatusCode::equal(Self, Self) -> Bool
 pub fn StatusCode::hash(Self) -> Int32
@@ -130,7 +137,7 @@ pub fn StatusCode::op_ge(Self, Self) -> Bool
 pub fn StatusCode::op_gt(Self, Self) -> Bool
 pub fn StatusCode::op_le(Self, Self) -> Bool
 pub fn StatusCode::op_lt(Self, Self) -> Bool
-pub fn StatusCode::to_json(Self) -> Json
+pub fn StatusCode::to_json(Self) -> @json.Json
 pub fn StatusCode::to_repr(Self) -> @debug.Repr
 
 pub struct Tracer {

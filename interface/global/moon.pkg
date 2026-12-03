@@ -7,11 +7,9 @@ import {
 }
 
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbit-community/opentelemetry/sdk/trace" @sdktrace,
   "moonbitlang/core/debug",
 } for "test"
 
-options(
-  backend: [ "native" ],
-)
+supported_targets = "native+wasm"

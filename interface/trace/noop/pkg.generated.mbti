@@ -10,8 +10,9 @@ import {
 // Errors
 
 // Types and methods
+#derive(Default)
 pub struct NoopTracerProvider {
-} derive(Default)
+}
 pub fn NoopTracerProvider::default() -> Self
 pub fn NoopTracerProvider::into_tracer_provider(Self) -> @trace.TracerProvider
 pub fn NoopTracerProvider::new() -> Self

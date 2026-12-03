@@ -4,13 +4,14 @@
 /// Use `Server` for inbound request handlers, `Client` for outbound requests,
 /// `Producer`/`Consumer` for messaging, and `Internal` for local work.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#spankind
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum SpanKind {
   Internal
   Client
   Server
   Producer
   Consumer
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend SpanKind with Eq::{not_equal, equal}
@@ -30,11 +31,12 @@ pub extend SpanKind with Debug::{to_repr}
 ///|
 /// Span status code: unset, ok, or error.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#set-status
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum StatusCode {
   Unset
   Ok
   Error
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend StatusCode with Eq::{not_equal, equal}
@@ -58,10 +60,11 @@ pub extend StatusCode with Debug::{to_repr}
 /// event does not automatically set status; call `Span::set_status()` when the
 /// operation should be marked as an error.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#set-status
+#derive(Eq, ToJson, Debug)
 pub struct Status {
   code : StatusCode
   description : String?
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend Status with Eq::{not_equal, equal}
@@ -78,12 +81,13 @@ pub extend Status with Debug::{to_repr}
 /// Events represent timestamped facts that happened during a span, such as a
 /// retry, cache miss, or exception. Use attributes for event-specific detail.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#add-events
+#derive(Eq, ToJson, Debug)
 pub struct Event {
   name : String
   timestamp_unix_nano : Int64
   attributes : Array[@common.KeyValue]
   dropped_attributes_count : Int32
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend Event with Eq::{not_equal, equal}
@@ -100,11 +104,12 @@ pub extend Event with Debug::{to_repr}
 /// Links connect this span to another span context without making that span the
 /// parent. They are useful for queues, batch jobs, and fan-in/fan-out workflows.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#link
+#derive(Eq, ToJson, Debug)
 pub struct Link {
   span_context : @common.SpanContext
   attributes : Array[@common.KeyValue]
   dropped_attributes_count : Int32
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend Link with Eq::{not_equal, equal}
@@ -122,6 +127,7 @@ pub extend Link with Debug::{to_repr}
 /// initial attributes, events, or links. For simple spans, `Tracer::start()` is
 /// shorter.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#span-creation
+#derive(Eq, ToJson, Debug)
 pub struct SpanBuilder {
   span_kind : SpanKind?
   name : String
@@ -129,7 +135,7 @@ pub struct SpanBuilder {
   attributes : Array[@common.KeyValue]
   events : Array[Event]
   links : Array[Link]
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend SpanBuilder with Eq::{not_equal, equal}

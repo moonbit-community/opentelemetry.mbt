@@ -1,4 +1,5 @@
 ///|
+#derive(Eq)
 pub(all) enum SeverityNumber {
   SEVERITY_NUMBER_UNSPECIFIED
   SEVERITY_NUMBER_TRACE
@@ -25,7 +26,7 @@ pub(all) enum SeverityNumber {
   SEVERITY_NUMBER_FATAL2
   SEVERITY_NUMBER_FATAL3
   SEVERITY_NUMBER_FATAL4
-} derive(Eq)
+}
 
 ///|
 pub fn SeverityNumber::to_enum(self : SeverityNumber) -> @protobuf.Enum {
@@ -194,10 +195,11 @@ pub impl ToJson for SeverityNumber with fn to_json(self : SeverityNumber) -> Jso
 }
 
 ///|
+#derive(Eq)
 pub(all) enum LogRecordFlags {
   LOG_RECORD_FLAGS_DO_NOT_USE
   LOG_RECORD_FLAGS_TRACE_FLAGS_MASK
-} derive(Eq)
+}
 
 ///|
 pub fn LogRecordFlags::to_enum(self : LogRecordFlags) -> @protobuf.Enum {
@@ -252,9 +254,10 @@ pub impl ToJson for LogRecordFlags with fn to_json(self : LogRecordFlags) -> Jso
 }
 
 ///|
+#derive(Eq)
 pub(all) struct LogsData {
   mut resource_logs : Array[ResourceLogs]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for LogsData with fn size_of(self) {
@@ -373,11 +376,12 @@ pub impl @protobuf.AsyncWrite for LogsData with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ResourceLogs {
   mut resource : @v11.Resource
   mut scope_logs : Array[ScopeLogs]
   mut schema_url : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ResourceLogs with fn size_of(self) {
@@ -537,11 +541,12 @@ pub impl @protobuf.AsyncWrite for ResourceLogs with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ScopeLogs {
   mut scope : @v1_dep.InstrumentationScope
   mut log_records : Array[LogRecord]
   mut schema_url : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ScopeLogs with fn size_of(self) {
@@ -703,6 +708,7 @@ pub impl @protobuf.AsyncWrite for ScopeLogs with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct LogRecord {
   mut time_unix_nano : UInt64
   mut observed_time_unix_nano : UInt64
@@ -715,7 +721,7 @@ pub(all) struct LogRecord {
   mut trace_id : Bytes
   mut span_id : Bytes
   mut event_name : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for LogRecord with fn size_of(self) {

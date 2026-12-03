@@ -1,9 +1,10 @@
 ///|
 /// Shared attribute key used across traces, logs, metrics, and resources.
 /// Spec: https://opentelemetry.io/docs/specs/otel/common/#attribute
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub struct Key {
   name : String
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend Key with Eq::{not_equal, equal}
@@ -45,6 +46,7 @@ pub extend Key with Default::{default}
 ///|
 /// Attribute value supported by this SDK implementation.
 /// Spec: https://opentelemetry.io/docs/specs/otel/common/#anyvalue
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum Value {
   Bool(Bool)
   Int64(Int64)
@@ -52,7 +54,7 @@ pub(all) enum Value {
   String(String)
   Bytes(Bytes)
   Array(Array[Value])
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend Value with Eq::{not_equal, equal}
@@ -72,10 +74,11 @@ pub extend Value with Debug::{to_repr}
 ///|
 /// Pair of attribute key and value.
 /// Spec: https://opentelemetry.io/docs/specs/otel/common/#attribute
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub struct KeyValue {
   key : Key
   value : Value
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend KeyValue with Eq::{not_equal, equal}
@@ -102,9 +105,10 @@ pub fn KeyValue::new(key : StringView, value : Value) -> KeyValue {
 ///|
 /// Parsed representation of the W3C `tracestate` header.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#tracestate
+#derive(Eq, ToJson, Debug)
 pub struct TraceState {
   entries : Map[String, String]
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend TraceState with Eq::{not_equal, equal}
@@ -208,9 +212,10 @@ pub extend TraceState with Default::{default}
 ///|
 /// Low 8 bits of the W3C trace flags field.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#spancontext
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub struct TraceFlags {
   flags : UInt32
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend TraceFlags with Eq::{not_equal, equal}
@@ -276,7 +281,7 @@ pub fn TraceFlags::from_hex(value : StringView) -> TraceFlags? {
   if value.length() != 2 {
     return None
   }
-  let parsed = @string.parse_int(value.to_owned(), base=16) catch {
+  let parsed = @string.parse_int(value.to_owned(), radix=16) catch {
     _ => return None
   }
   Some(TraceFlags::new(parsed.reinterpret_as_uint()))
@@ -293,9 +298,10 @@ pub extend TraceFlags with Default::{default}
 ///|
 /// 16-byte trace identifier.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#spancontext
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub struct TraceId {
   bytes : Bytes
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend TraceId with Eq::{not_equal, equal}
@@ -315,9 +321,10 @@ pub extend TraceId with Debug::{to_repr}
 ///|
 /// 8-byte span identifier.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#spancontext
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub struct SpanId {
   bytes : Bytes
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend SpanId with Eq::{not_equal, equal}
@@ -366,7 +373,7 @@ fn decode_hex(hex : StringView, expected_len : Int32) -> Bytes? {
   let bytes = []
   for i = 0; i < hex.length(); i = i + 2 {
     let part = hex[i:i + 2].to_owned()
-    let value = @string.parse_int(part, base=16) catch { _ => return None }
+    let value = @string.parse_int(part, radix=16) catch { _ => return None }
     bytes.push(value.to_byte())
   }
   Some(Bytes::from_array(bytes))
@@ -484,13 +491,14 @@ pub extend SpanId with Default::{default}
 /// Immutable span identity and propagation state carried in contexts, spans,
 /// logs, and links.
 /// Spec: https://opentelemetry.io/docs/specs/otel/trace/api/#spancontext
+#derive(Eq, ToJson, Debug)
 pub struct SpanContext {
   trace_id : TraceId
   span_id : SpanId
   trace_flags : TraceFlags
   is_remote : Bool
   trace_state : TraceState
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend SpanContext with Eq::{not_equal, equal}
@@ -591,12 +599,13 @@ pub extend SpanContext with Default::{default}
 ///|
 /// Identifies the instrumentation library or component that produced telemetry.
 /// Spec: https://opentelemetry.io/docs/specs/otel/common/instrumentation-scope/
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub struct InstrumentationScope {
   name : String
   version : String?
   schema_url : String?
   attributes : Array[KeyValue]
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend InstrumentationScope with Eq::{not_equal, equal}

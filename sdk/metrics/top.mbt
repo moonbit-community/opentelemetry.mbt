@@ -4,6 +4,7 @@
 /// Instrument kind is part of stream identity and controls the default
 /// aggregation selected by the SDK.
 /// Spec: https://opentelemetry.io/docs/specs/otel/metrics/api/#instrument
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum InstrumentKind {
   Counter
   UpDownCounter
@@ -12,7 +13,7 @@ pub(all) enum InstrumentKind {
   ObservableCounter
   ObservableUpDownCounter
   ObservableGauge
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend InstrumentKind with Eq::{not_equal, equal}
@@ -32,11 +33,12 @@ pub extend InstrumentKind with Debug::{to_repr}
 ///|
 /// Numeric value stored inside metric aggregations.
 /// Spec: https://opentelemetry.io/docs/specs/otel/metrics/sdk/#aggregation
+#derive(Eq, ToJson, Debug)
 pub(all) enum Number {
   Int64(Int64)
   UInt64(UInt64)
   Double(Double)
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend Number with Eq::{not_equal, equal}
@@ -50,12 +52,13 @@ pub extend Number with Debug::{to_repr}
 ///|
 /// Compact histogram summary emitted by the current implementation.
 /// Spec: https://opentelemetry.io/docs/specs/otel/metrics/sdk/#aggregation
+#derive(Eq, ToJson, Debug)
 pub struct HistogramSummary {
   count : Int64
   sum : Number
   min : Number?
   max : Number?
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend HistogramSummary with Eq::{not_equal, equal}
@@ -69,11 +72,12 @@ pub extend HistogramSummary with Debug::{to_repr}
 ///|
 /// Aggregated metric payload for one attribute set.
 /// Spec: https://opentelemetry.io/docs/specs/otel/metrics/sdk/#aggregation
+#derive(Eq, ToJson, Debug)
 pub(all) enum Aggregation {
   Sum(Number)
   Gauge(Number)
   Histogram(HistogramSummary)
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend Aggregation with Eq::{not_equal, equal}
@@ -89,13 +93,14 @@ pub extend Aggregation with Debug::{to_repr}
 ///
 /// Views can keep the default, drop a stream, or force a supported aggregation.
 /// Spec: https://opentelemetry.io/docs/specs/otel/metrics/sdk/#aggregation
+#derive(Eq, ToJson, Debug)
 pub(all) enum StreamAggregation {
   Default
   Drop
   Sum
   LastValue
   Histogram
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend StreamAggregation with Eq::{not_equal, equal}
@@ -109,11 +114,12 @@ pub extend StreamAggregation with Debug::{to_repr}
 ///|
 /// Defines the time window used when readers report aggregated measurements.
 /// Spec: https://opentelemetry.io/docs/specs/otel/metrics/sdk/#metricreader
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum Temporality {
   Cumulative
   Delta
   LowMemory
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend Temporality with Eq::{not_equal, equal}
@@ -133,6 +139,7 @@ pub extend Temporality with Debug::{to_repr}
 ///|
 /// Immutable metric data item exported from a meter provider.
 /// Spec: https://opentelemetry.io/docs/specs/otel/metrics/sdk/#metricreader
+#derive(Eq, ToJson, Debug)
 pub struct MetricData {
   name : String
   description : String?
@@ -143,7 +150,7 @@ pub struct MetricData {
   time_unix_nano : Int64
   resource : @resource.Resource
   instrumentation_scope : @common.InstrumentationScope
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend MetricData with Eq::{not_equal, equal}
@@ -157,13 +164,14 @@ pub extend MetricData with Debug::{to_repr}
 ///|
 /// Instrument metadata used by views to match and transform streams.
 /// Spec: https://opentelemetry.io/docs/specs/otel/metrics/sdk/#view
+#derive(Eq, ToJson, Debug)
 pub struct Instrument {
   name : String
   description : String?
   unit : String?
   kind : InstrumentKind
   instrumentation_scope : @common.InstrumentationScope
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend Instrument with Eq::{not_equal, equal}
@@ -177,6 +185,7 @@ pub extend Instrument with Debug::{to_repr}
 ///|
 /// Stream configuration returned by a view.
 /// Spec: https://opentelemetry.io/docs/specs/otel/metrics/sdk/#view
+#derive(Eq, ToJson, Debug)
 pub struct Stream {
   name : String?
   description : String?
@@ -184,7 +193,7 @@ pub struct Stream {
   aggregation : StreamAggregation?
   allowed_attribute_keys : Array[String]?
   cardinality_limit : Int32?
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend Stream with Eq::{not_equal, equal}
@@ -1852,7 +1861,7 @@ pub async fn SdkMeterProvider::force_flush(
 /// Spec: https://opentelemetry.io/docs/specs/otel/metrics/sdk/#metricreader
 pub fn SdkMeterProvider::spawn_periodic_readers(
   self : SdkMeterProvider,
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   allow_failure~ : Bool = false,
 ) -> Unit {
   for reader in self.state.val.periodic_readers {

@@ -1,9 +1,10 @@
 ///|
+#derive(Eq)
 pub(all) enum AggregationTemporality {
   AGGREGATION_TEMPORALITY_UNSPECIFIED
   AGGREGATION_TEMPORALITY_DELTA
   AGGREGATION_TEMPORALITY_CUMULATIVE
-} derive(Eq)
+}
 
 ///|
 pub fn AggregationTemporality::to_enum(
@@ -70,10 +71,11 @@ pub impl ToJson for AggregationTemporality with fn to_json(
 }
 
 ///|
+#derive(Eq)
 pub(all) enum DataPointFlags {
   DATA_POINT_FLAGS_DO_NOT_USE
   DATA_POINT_FLAGS_NO_RECORDED_VALUE_MASK
-} derive(Eq)
+}
 
 ///|
 pub fn DataPointFlags::to_enum(self : DataPointFlags) -> @protobuf.Enum {
@@ -129,9 +131,10 @@ pub impl ToJson for DataPointFlags with fn to_json(self : DataPointFlags) -> Jso
 }
 
 ///|
+#derive(Eq)
 pub(all) struct MetricsData {
   mut resource_metrics : Array[ResourceMetrics]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for MetricsData with fn size_of(self) {
@@ -252,11 +255,12 @@ pub impl @protobuf.AsyncWrite for MetricsData with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ResourceMetrics {
   mut resource : @v11.Resource
   mut scope_metrics : Array[ScopeMetrics]
   mut schema_url : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ResourceMetrics with fn size_of(self) {
@@ -418,11 +422,12 @@ pub impl @protobuf.AsyncWrite for ResourceMetrics with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ScopeMetrics {
   mut scope : @v1_dep.InstrumentationScope
   mut metrics : Array[Metric]
   mut schema_url : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ScopeMetrics with fn size_of(self) {
@@ -582,15 +587,17 @@ pub impl @protobuf.AsyncWrite for ScopeMetrics with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Metric {
   mut name : String
   mut description : String
   mut unit : String
   mut metadata : Array[@v1_dep.KeyValue]
   mut data : Metric_Data
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum Metric_Data {
   Gauge(Gauge)
   Sum(Sum)
@@ -598,7 +605,7 @@ pub(all) enum Metric_Data {
   ExponentialHistogram(ExponentialHistogram)
   Summary(Summary)
   NotSet
-} derive(Eq)
+}
 
 ///|
 pub impl Default for Metric_Data with fn default() -> Metric_Data {
@@ -953,9 +960,10 @@ pub impl @protobuf.AsyncWrite for Metric with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Gauge {
   mut data_points : Array[NumberDataPoint]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Gauge with fn size_of(self) {
@@ -1074,11 +1082,12 @@ pub impl @protobuf.AsyncWrite for Gauge with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Sum {
   mut data_points : Array[NumberDataPoint]
   mut aggregation_temporality : AggregationTemporality
   mut is_monotonic : Bool
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Sum with fn size_of(self) {
@@ -1237,10 +1246,11 @@ pub impl @protobuf.AsyncWrite for Sum with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Histogram {
   mut data_points : Array[HistogramDataPoint]
   mut aggregation_temporality : AggregationTemporality
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Histogram with fn size_of(self) {
@@ -1382,10 +1392,11 @@ pub impl @protobuf.AsyncWrite for Histogram with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ExponentialHistogram {
   mut data_points : Array[ExponentialHistogramDataPoint]
   mut aggregation_temporality : AggregationTemporality
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExponentialHistogram with fn size_of(self) {
@@ -1529,9 +1540,10 @@ pub impl @protobuf.AsyncWrite for ExponentialHistogram with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Summary {
   mut data_points : Array[SummaryDataPoint]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Summary with fn size_of(self) {
@@ -1650,6 +1662,7 @@ pub impl @protobuf.AsyncWrite for Summary with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct NumberDataPoint {
   mut attributes : Array[@v1_dep.KeyValue]
   mut start_time_unix_nano : UInt64
@@ -1657,14 +1670,15 @@ pub(all) struct NumberDataPoint {
   mut exemplars : Array[Exemplar]
   mut flags : UInt32
   mut value : NumberDataPoint_Value
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum NumberDataPoint_Value {
   AsDouble(Double)
   AsInt(Int64)
   NotSet
-} derive(Eq)
+}
 
 ///|
 pub impl Default for NumberDataPoint_Value with fn default() -> NumberDataPoint_Value {
@@ -1931,6 +1945,7 @@ pub impl @protobuf.AsyncWrite for NumberDataPoint with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct HistogramDataPoint {
   mut attributes : Array[@v1_dep.KeyValue]
   mut start_time_unix_nano : UInt64
@@ -1943,7 +1958,7 @@ pub(all) struct HistogramDataPoint {
   mut flags : UInt32
   mut min : Double?
   mut max : Double?
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for HistogramDataPoint with fn size_of(self) {
@@ -2289,10 +2304,11 @@ pub impl @protobuf.AsyncWrite for HistogramDataPoint with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ExponentialHistogramDataPoint_Buckets {
   mut offset : Int32
   mut bucket_counts : Array[UInt64]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExponentialHistogramDataPoint_Buckets with fn size_of(
@@ -2442,6 +2458,7 @@ pub impl @protobuf.AsyncWrite for ExponentialHistogramDataPoint_Buckets with fn 
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ExponentialHistogramDataPoint {
   mut attributes : Array[@v1_dep.KeyValue]
   mut start_time_unix_nano : UInt64
@@ -2457,7 +2474,7 @@ pub(all) struct ExponentialHistogramDataPoint {
   mut min : Double?
   mut max : Double?
   mut zero_threshold : Double
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExponentialHistogramDataPoint with fn size_of(self) {
@@ -2829,10 +2846,11 @@ pub impl @protobuf.AsyncWrite for ExponentialHistogramDataPoint with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct SummaryDataPoint_ValueAtQuantile {
   mut quantile : Double
   mut value : Double
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for SummaryDataPoint_ValueAtQuantile with fn size_of(
@@ -2953,6 +2971,7 @@ pub impl @protobuf.AsyncWrite for SummaryDataPoint_ValueAtQuantile with fn write
 }
 
 ///|
+#derive(Eq)
 pub(all) struct SummaryDataPoint {
   mut attributes : Array[@v1_dep.KeyValue]
   mut start_time_unix_nano : UInt64
@@ -2961,7 +2980,7 @@ pub(all) struct SummaryDataPoint {
   mut sum : Double
   mut quantile_values : Array[SummaryDataPoint_ValueAtQuantile]
   mut flags : UInt32
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for SummaryDataPoint with fn size_of(self) {
@@ -3193,20 +3212,22 @@ pub impl @protobuf.AsyncWrite for SummaryDataPoint with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Exemplar {
   mut filtered_attributes : Array[@v1_dep.KeyValue]
   mut time_unix_nano : UInt64
   mut span_id : Bytes
   mut trace_id : Bytes
   mut value : Exemplar_Value
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum Exemplar_Value {
   AsDouble(Double)
   AsInt(Int64)
   NotSet
-} derive(Eq)
+}
 
 ///|
 pub impl Default for Exemplar_Value with fn default() -> Exemplar_Value {

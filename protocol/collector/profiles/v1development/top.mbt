@@ -1,8 +1,9 @@
 ///|
+#derive(Eq)
 pub(all) struct ExportProfilesServiceRequest {
   mut resource_profiles : Array[@v1development_dep.ResourceProfiles]
   mut dictionary : @v1development_dep.ProfilesDictionary
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExportProfilesServiceRequest with fn size_of(self) {
@@ -157,9 +158,10 @@ pub impl @protobuf.AsyncWrite for ExportProfilesServiceRequest with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ExportProfilesServiceResponse {
   mut partial_success : ExportProfilesPartialSuccess
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExportProfilesServiceResponse with fn size_of(self) {
@@ -279,10 +281,11 @@ pub impl @protobuf.AsyncWrite for ExportProfilesServiceResponse with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ExportProfilesPartialSuccess {
   mut rejected_profiles : Int64
   mut error_message : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExportProfilesPartialSuccess with fn size_of(self) {

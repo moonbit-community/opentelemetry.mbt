@@ -1,13 +1,14 @@
 ///|
 /// Error type shared by SDK providers, processors, and exporters.
 /// Spec: https://opentelemetry.io/docs/specs/otel/error-handling/#basic-error-handling-principles
+#derive(Debug, Eq, Compare, Hash, ToJson)
 pub(all) enum OTelSdkError {
   AlreadyShutdown
   Timeout(Int32)
   InvalidArgument(String)
   InternalFailure(String)
   ExportFailure(String, String)
-} derive(Debug, Eq, Compare, Hash, ToJson)
+}
 
 ///|
 pub extend OTelSdkError with Debug::{to_repr}

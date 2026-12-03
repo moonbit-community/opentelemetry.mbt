@@ -1,7 +1,8 @@
 ///|
 /// Trivial meter provider that always produces no-op instruments.
 /// Spec: https://opentelemetry.io/docs/specs/otel/metrics/noop/#meterprovider
-pub struct NoopMeterProvider {} derive(Default)
+#derive(Default)
+pub struct NoopMeterProvider {}
 
 ///|
 pub extend NoopMeterProvider with Default::{default}

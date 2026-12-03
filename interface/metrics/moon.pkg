@@ -7,6 +7,4 @@ import {
   "moonbitlang/core/debug",
 } for "test"
 
-options(
-  backend: [ "native" ],
-)
+supported_targets = "native+wasm"

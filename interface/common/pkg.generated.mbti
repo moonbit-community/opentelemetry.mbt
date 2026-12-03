@@ -3,6 +3,7 @@ package "moonbit-community/opentelemetry/interface/common"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -10,12 +11,13 @@ import {
 // Errors
 
 // Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub struct InstrumentationScope {
   name : String
   version : String?
   schema_url : String?
   attributes : Array[KeyValue]
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn InstrumentationScope::attributes(Self) -> Array[KeyValue]
 pub fn InstrumentationScope::builder(StringView) -> InstrumentationScopeBuilder
 pub fn InstrumentationScope::compare(Self, Self) -> Int32
@@ -30,7 +32,7 @@ pub fn InstrumentationScope::op_gt(Self, Self) -> Bool
 pub fn InstrumentationScope::op_le(Self, Self) -> Bool
 pub fn InstrumentationScope::op_lt(Self, Self) -> Bool
 pub fn InstrumentationScope::schema_url(Self) -> String?
-pub fn InstrumentationScope::to_json(Self) -> Json
+pub fn InstrumentationScope::to_json(Self) -> @json.Json
 pub fn InstrumentationScope::to_repr(Self) -> @debug.Repr
 pub fn InstrumentationScope::version(Self) -> String?
 pub impl Default for InstrumentationScope
@@ -46,9 +48,10 @@ pub fn InstrumentationScopeBuilder::with_attributes(Self, ArrayView[KeyValue]) -
 pub fn InstrumentationScopeBuilder::with_schema_url(Self, StringView) -> Self
 pub fn InstrumentationScopeBuilder::with_version(Self, StringView) -> Self
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub struct Key {
   name : String
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn Key::as_string(Self) -> String
 pub fn Key::compare(Self, Self) -> Int32
 pub fn Key::default() -> Self
@@ -61,14 +64,15 @@ pub fn Key::op_ge(Self, Self) -> Bool
 pub fn Key::op_gt(Self, Self) -> Bool
 pub fn Key::op_le(Self, Self) -> Bool
 pub fn Key::op_lt(Self, Self) -> Bool
-pub fn Key::to_json(Self) -> Json
+pub fn Key::to_json(Self) -> @json.Json
 pub fn Key::to_repr(Self) -> @debug.Repr
 pub impl Default for Key
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub struct KeyValue {
   key : Key
   value : Value
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn KeyValue::compare(Self, Self) -> Int32
 pub fn KeyValue::equal(Self, Self) -> Bool
 pub fn KeyValue::hash(Self) -> Int32
@@ -79,16 +83,17 @@ pub fn KeyValue::op_ge(Self, Self) -> Bool
 pub fn KeyValue::op_gt(Self, Self) -> Bool
 pub fn KeyValue::op_le(Self, Self) -> Bool
 pub fn KeyValue::op_lt(Self, Self) -> Bool
-pub fn KeyValue::to_json(Self) -> Json
+pub fn KeyValue::to_json(Self) -> @json.Json
 pub fn KeyValue::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct SpanContext {
   trace_id : TraceId
   span_id : SpanId
   trace_flags : TraceFlags
   is_remote : Bool
   trace_state : TraceState
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn SpanContext::default() -> Self
 pub fn SpanContext::empty() -> Self
 pub fn SpanContext::equal(Self, Self) -> Bool
@@ -98,7 +103,7 @@ pub fn SpanContext::is_valid(Self) -> Bool
 pub fn SpanContext::new(TraceId, SpanId, trace_flags? : TraceFlags, is_remote? : Bool, trace_state? : TraceState) -> Self
 pub fn SpanContext::not_equal(Self, Self) -> Bool
 pub fn SpanContext::span_id(Self) -> SpanId
-pub fn SpanContext::to_json(Self) -> Json
+pub fn SpanContext::to_json(Self) -> @json.Json
 pub fn SpanContext::to_repr(Self) -> @debug.Repr
 pub fn SpanContext::trace_flags(Self) -> TraceFlags
 pub fn SpanContext::trace_id(Self) -> TraceId
@@ -106,9 +111,10 @@ pub fn SpanContext::trace_state(Self) -> TraceState
 pub fn SpanContext::with_remote(Self, Bool) -> Self
 pub impl Default for SpanContext
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub struct SpanId {
   bytes : Bytes
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn SpanId::bytes(Self) -> Bytes
 pub fn SpanId::compare(Self, Self) -> Int32
 pub fn SpanId::default() -> Self
@@ -125,13 +131,14 @@ pub fn SpanId::op_gt(Self, Self) -> Bool
 pub fn SpanId::op_le(Self, Self) -> Bool
 pub fn SpanId::op_lt(Self, Self) -> Bool
 pub fn SpanId::to_hex(Self) -> String
-pub fn SpanId::to_json(Self) -> Json
+pub fn SpanId::to_json(Self) -> @json.Json
 pub fn SpanId::to_repr(Self) -> @debug.Repr
 pub impl Default for SpanId
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub struct TraceFlags {
   flags : UInt32
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn TraceFlags::compare(Self, Self) -> Int32
 pub fn TraceFlags::default() -> Self
 pub fn TraceFlags::equal(Self, Self) -> Bool
@@ -146,14 +153,15 @@ pub fn TraceFlags::op_gt(Self, Self) -> Bool
 pub fn TraceFlags::op_le(Self, Self) -> Bool
 pub fn TraceFlags::op_lt(Self, Self) -> Bool
 pub fn TraceFlags::to_hex(Self) -> String
-pub fn TraceFlags::to_json(Self) -> Json
+pub fn TraceFlags::to_json(Self) -> @json.Json
 pub fn TraceFlags::to_repr(Self) -> @debug.Repr
 pub fn TraceFlags::with_sampled(Self, Bool) -> Self
 pub impl Default for TraceFlags
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub struct TraceId {
   bytes : Bytes
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn TraceId::bytes(Self) -> Bytes
 pub fn TraceId::compare(Self, Self) -> Int32
 pub fn TraceId::default() -> Self
@@ -170,13 +178,14 @@ pub fn TraceId::op_gt(Self, Self) -> Bool
 pub fn TraceId::op_le(Self, Self) -> Bool
 pub fn TraceId::op_lt(Self, Self) -> Bool
 pub fn TraceId::to_hex(Self) -> String
-pub fn TraceId::to_json(Self) -> Json
+pub fn TraceId::to_json(Self) -> @json.Json
 pub fn TraceId::to_repr(Self) -> @debug.Repr
 pub impl Default for TraceId
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct TraceState {
   entries : Map[String, String]
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn TraceState::default() -> Self
 pub fn TraceState::empty() -> Self
 pub fn TraceState::entries(Self) -> Map[String, String]
@@ -187,10 +196,11 @@ pub fn TraceState::new(Map[String, String]) -> Self
 pub fn TraceState::not_equal(Self, Self) -> Bool
 pub fn TraceState::set(Self, StringView, StringView) -> Self
 pub fn TraceState::to_header(Self) -> String?
-pub fn TraceState::to_json(Self) -> Json
+pub fn TraceState::to_json(Self) -> @json.Json
 pub fn TraceState::to_repr(Self) -> @debug.Repr
 pub impl Default for TraceState
 
+#derive(Compare, Eq, Hash, @debug.Debug, @json.ToJson)
 pub(all) enum Value {
   Bool(Bool)
   Int64(Int64)
@@ -198,7 +208,7 @@ pub(all) enum Value {
   String(String)
   Bytes(Bytes)
   Array(Array[Value])
-} derive(Compare, Eq, Hash, ToJson, @debug.Debug)
+}
 pub fn Value::compare(Self, Self) -> Int32
 pub fn Value::equal(Self, Self) -> Bool
 pub fn Value::hash(Self) -> Int32
@@ -208,7 +218,7 @@ pub fn Value::op_ge(Self, Self) -> Bool
 pub fn Value::op_gt(Self, Self) -> Bool
 pub fn Value::op_le(Self, Self) -> Bool
 pub fn Value::op_lt(Self, Self) -> Bool
-pub fn Value::to_json(Self) -> Json
+pub fn Value::to_json(Self) -> @json.Json
 pub fn Value::to_repr(Self) -> @debug.Repr
 
 // Type aliases

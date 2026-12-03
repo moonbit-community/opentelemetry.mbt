@@ -2,6 +2,4 @@ import {
   "moonbit-community/opentelemetry/interface/logs",
 }
 
-options(
-  backend: [ "native" ],
-)
+supported_targets = "native+wasm"

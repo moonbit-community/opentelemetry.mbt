@@ -9,11 +9,12 @@
 /// carriers and `with_span_context()` for locally created spans. Propagators and
 /// log correlation rely on that distinction.
 /// Spec: https://opentelemetry.io/docs/specs/otel/context/#overview
+#derive(Eq, ToJson, Debug)
 pub struct Context {
   span_context : @common.SpanContext?
   baggage : @baggage.Baggage
   suppress_telemetry : Bool
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend Context with Eq::{not_equal, equal}

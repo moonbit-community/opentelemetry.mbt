@@ -1,7 +1,8 @@
 ///|
 /// Trivial logger provider that always produces no-op loggers.
 /// Spec: https://opentelemetry.io/docs/specs/otel/logs/noop/#loggerprovider
-pub struct NoopLoggerProvider {} derive(Default)
+#derive(Default)
+pub struct NoopLoggerProvider {}
 
 ///|
 pub extend NoopLoggerProvider with Default::{default}

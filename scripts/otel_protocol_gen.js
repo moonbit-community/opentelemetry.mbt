@@ -51,6 +51,10 @@ const shadowedBy = new Map([
 // constructor works for every `ToJson` type, so rewrite all the calls.
 const toJsonCallPattern =
   /((?:@[A-Za-z_][\w/]*\.)?[A-Za-z_][\w.]*(?:\([^()\n]*\))?)\.to_json\(\)/g;
+const legacyDerivePattern =
+  /^((?:pub(?:\([a-z]+\))? )?(?:struct|enum) [^\n{]+\{[^{}]*\})[ \t]+derive\(([^)\n]*)\)/gm;
+const derivedTypePattern =
+  /^#derive\(([^)\n]*)\)\n(?:pub(?:\([a-z]+\))?\s+)?(?:struct|enum)\s+([A-Za-z_][A-Za-z0-9_]*)/gm;
 
 if (require.main === module) {
   main();
@@ -340,22 +344,15 @@ function addExplicitExtends(content) {
     }
   };
 
-  let currentType = null;
-  for (const line of content.split("\n")) {
-    const typeDecl = line.match(/^(?:pub(?:\([a-z]+\))?\s+)?(?:struct|enum)\s+([A-Za-z_][A-Za-z0-9_]*)/);
-    if (typeDecl) {
-      currentType = typeDecl[1];
+  for (const [, traits, typeName] of content.matchAll(derivedTypePattern)) {
+    for (const traitName of traits.split(",").map((s) => s.trim()).filter(Boolean)) {
+      addTrait(typeName, traitName);
     }
-    const derive = line.match(/^\s*\}?\s*derive\(([^)]*)\)/);
-    if (derive && currentType) {
-      for (const traitName of derive[1].split(",").map((s) => s.trim()).filter(Boolean)) {
-        addTrait(currentType, traitName);
-      }
-    }
-    const impl = line.match(/^pub\s+impl\s+(\S+)\s+for\s+([A-Za-z_][A-Za-z0-9_]*)\s+with\b/);
-    if (impl) {
-      addTrait(impl[2], impl[1]);
-    }
+  }
+  for (const [, traitName, typeName] of content.matchAll(
+    /^pub\s+impl\s+(\S+)\s+for\s+([A-Za-z_][A-Za-z0-9_]*)\s+with\b/gm,
+  )) {
+    addTrait(typeName, traitName);
   }
 
   const extensions = [];
@@ -381,6 +378,7 @@ function addExplicitExtends(content) {
 
 function rewriteTopMbt(content) {
   return content
+    .replace(legacyDerivePattern, "#derive($2)\n$1")
     // protobuf 0.1.3 makes Base64 decoding fallible. Keep FromJson's
     // JsonDecodeError contract, including the field path, and skip calls
     // that already have an error handler so post-processing is idempotent.
@@ -434,7 +432,6 @@ function readJson(filePath) {
 }
 
 module.exports = {
-  addExplicitExtends,
   loadProtoManifest,
   parseModuleName,
   postprocessTopMbt,

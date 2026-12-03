@@ -5,6 +5,7 @@
 /// scalar attributes for common query dimensions and structured bodies for
 /// payloads that should stay grouped.
 /// Spec: https://opentelemetry.io/docs/specs/otel/common/#anyvalue
+#derive(Eq, ToJson, Debug)
 pub(all) enum AnyValue {
   Int(Int64)
   Double(Double)
@@ -13,7 +14,7 @@ pub(all) enum AnyValue {
   Bytes(Bytes)
   ListAny(Array[AnyValue])
   Map(Map[String, AnyValue])
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend AnyValue with Eq::{not_equal, equal}
@@ -30,6 +31,7 @@ pub extend AnyValue with Debug::{to_repr}
 /// The variants map to OpenTelemetry's 24 severity slots. `Severity::name()`
 /// returns the canonical uppercase text such as `INFO`, `WARN3`, or `ERROR`.
 /// Spec: https://opentelemetry.io/docs/specs/otel/logs/data-model/#severity-fields
+#derive(Eq, Compare, Hash, ToJson, Debug)
 pub(all) enum Severity {
   Trace
   Trace2
@@ -55,7 +57,7 @@ pub(all) enum Severity {
   Fatal2
   Fatal3
   Fatal4
-} derive(Eq, Compare, Hash, ToJson, Debug)
+}
 
 ///|
 pub extend Severity with Eq::{not_equal, equal}
@@ -75,10 +77,11 @@ pub extend Severity with Debug::{to_repr}
 ///|
 /// Structured log attribute key/value pair used by the public logging API.
 /// Spec: https://opentelemetry.io/docs/specs/otel/logs/data-model/#field-attributes
+#derive(Eq, ToJson, Debug)
 pub struct KeyValue {
   key : @common.Key
   value : AnyValue
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend KeyValue with Eq::{not_equal, equal}
@@ -96,6 +99,7 @@ pub extend KeyValue with Debug::{to_repr}
 /// formatting or attribute construction is expensive. `emit()` fills missing
 /// timestamps and default body values when an SDK logger is installed.
 /// Spec: https://opentelemetry.io/docs/specs/otel/logs/data-model/#log-and-event-record-definition
+#derive(Eq, ToJson, Debug)
 pub struct LogRecord {
   mut event_name : String?
   mut target : String?
@@ -106,7 +110,7 @@ pub struct LogRecord {
   mut body : AnyValue?
   attributes : Array[KeyValue]
   mut trace_context : @common.SpanContext?
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend LogRecord with Eq::{not_equal, equal}

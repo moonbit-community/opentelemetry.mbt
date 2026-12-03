@@ -1,7 +1,8 @@
 ///|
+#derive(Eq)
 pub(all) struct ExportMetricsServiceRequest {
   mut resource_metrics : Array[@v13.ResourceMetrics]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExportMetricsServiceRequest with fn size_of(self) {
@@ -124,9 +125,10 @@ pub impl @protobuf.AsyncWrite for ExportMetricsServiceRequest with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ExportMetricsServiceResponse {
   mut partial_success : ExportMetricsPartialSuccess
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExportMetricsServiceResponse with fn size_of(self) {
@@ -246,10 +248,11 @@ pub impl @protobuf.AsyncWrite for ExportMetricsServiceResponse with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ExportMetricsPartialSuccess {
   mut rejected_data_points : Int64
   mut error_message : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ExportMetricsPartialSuccess with fn size_of(self) {

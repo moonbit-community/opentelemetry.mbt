@@ -1,10 +1,11 @@
 ///|
+#derive(Eq)
 pub(all) enum SpanFlags {
   SPAN_FLAGS_DO_NOT_USE
   SPAN_FLAGS_TRACE_FLAGS_MASK
   SPAN_FLAGS_CONTEXT_HAS_IS_REMOTE_MASK
   SPAN_FLAGS_CONTEXT_IS_REMOTE_MASK
-} derive(Eq)
+}
 
 ///|
 pub fn SpanFlags::to_enum(self : SpanFlags) -> @protobuf.Enum {
@@ -69,9 +70,10 @@ pub impl ToJson for SpanFlags with fn to_json(self : SpanFlags) -> Json {
 }
 
 ///|
+#derive(Eq)
 pub(all) struct TracesData {
   mut resource_spans : Array[ResourceSpans]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for TracesData with fn size_of(self) {
@@ -190,11 +192,12 @@ pub impl @protobuf.AsyncWrite for TracesData with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ResourceSpans {
   mut resource : @v11.Resource
   mut scope_spans : Array[ScopeSpans]
   mut schema_url : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ResourceSpans with fn size_of(self) {
@@ -356,11 +359,12 @@ pub impl @protobuf.AsyncWrite for ResourceSpans with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ScopeSpans {
   mut scope : @v1_dep.InstrumentationScope
   mut spans : Array[Span]
   mut schema_url : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ScopeSpans with fn size_of(self) {
@@ -519,6 +523,7 @@ pub impl @protobuf.AsyncWrite for ScopeSpans with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) enum Span_SpanKind {
   SPAN_KIND_UNSPECIFIED
   SPAN_KIND_INTERNAL
@@ -526,7 +531,7 @@ pub(all) enum Span_SpanKind {
   SPAN_KIND_CLIENT
   SPAN_KIND_PRODUCER
   SPAN_KIND_CONSUMER
-} derive(Eq)
+}
 
 ///|
 pub fn Span_SpanKind::to_enum(self : Span_SpanKind) -> @protobuf.Enum {
@@ -598,12 +603,13 @@ pub impl ToJson for Span_SpanKind with fn to_json(self : Span_SpanKind) -> Json 
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Span_Event {
   mut time_unix_nano : UInt64
   mut name : String
   mut attributes : Array[@v1_dep.KeyValue]
   mut dropped_attributes_count : UInt32
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Span_Event with fn size_of(self) {
@@ -773,6 +779,7 @@ pub impl @protobuf.AsyncWrite for Span_Event with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Span_Link {
   mut trace_id : Bytes
   mut span_id : Bytes
@@ -780,7 +787,7 @@ pub(all) struct Span_Link {
   mut attributes : Array[@v1_dep.KeyValue]
   mut dropped_attributes_count : UInt32
   mut flags : UInt32
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Span_Link with fn size_of(self) {
@@ -997,6 +1004,7 @@ pub impl @protobuf.AsyncWrite for Span_Link with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Span {
   mut trace_id : Bytes
   mut span_id : Bytes
@@ -1014,7 +1022,7 @@ pub(all) struct Span {
   mut links : Array[Span_Link]
   mut dropped_links_count : UInt32
   mut status : Status
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Span with fn size_of(self) {
@@ -1427,11 +1435,12 @@ pub impl @protobuf.AsyncWrite for Span with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) enum Status_StatusCode {
   STATUS_CODE_UNSET
   STATUS_CODE_OK
   STATUS_CODE_ERROR
-} derive(Eq)
+}
 
 ///|
 pub fn Status_StatusCode::to_enum(self : Status_StatusCode) -> @protobuf.Enum {
@@ -1490,10 +1499,11 @@ pub impl ToJson for Status_StatusCode with fn to_json(self : Status_StatusCode) 
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Status {
   mut message : String
   mut code : Status_StatusCode
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Status with fn size_of(self) {

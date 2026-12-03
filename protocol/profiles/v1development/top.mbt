@@ -1,4 +1,5 @@
 ///|
+#derive(Eq)
 pub(all) struct ProfilesDictionary {
   mut mapping_table : Array[Mapping]
   mut location_table : Array[Location]
@@ -7,7 +8,7 @@ pub(all) struct ProfilesDictionary {
   mut string_table : Array[String]
   mut attribute_table : Array[KeyValueAndUnit]
   mut stack_table : Array[Stack]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ProfilesDictionary with fn size_of(self) {
@@ -296,10 +297,11 @@ pub impl @protobuf.AsyncWrite for ProfilesDictionary with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ProfilesData {
   mut resource_profiles : Array[ResourceProfiles]
   mut dictionary : ProfilesDictionary
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ProfilesData with fn size_of(self) {
@@ -443,11 +445,12 @@ pub impl @protobuf.AsyncWrite for ProfilesData with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ResourceProfiles {
   mut resource : @v11.Resource
   mut scope_profiles : Array[ScopeProfiles]
   mut schema_url : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ResourceProfiles with fn size_of(self) {
@@ -609,11 +612,12 @@ pub impl @protobuf.AsyncWrite for ResourceProfiles with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ScopeProfiles {
   mut scope : @v1.InstrumentationScope
   mut profiles : Array[Profile]
   mut schema_url : String
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ScopeProfiles with fn size_of(self) {
@@ -774,6 +778,7 @@ pub impl @protobuf.AsyncWrite for ScopeProfiles with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Profile {
   mut sample_type : ValueType
   mut samples : Array[Sample]
@@ -786,7 +791,7 @@ pub(all) struct Profile {
   mut original_payload_format : String
   mut original_payload : Bytes
   mut attribute_indices : Array[Int32]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Profile with fn size_of(self) {
@@ -1124,10 +1129,11 @@ pub impl @protobuf.AsyncWrite for Profile with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Link {
   mut trace_id : Bytes
   mut span_id : Bytes
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Link with fn size_of(self) {
@@ -1255,10 +1261,11 @@ pub impl @protobuf.AsyncWrite for Link with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct ValueType {
   mut type_strindex : Int32
   mut unit_strindex : Int32
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for ValueType with fn size_of(self) {
@@ -1377,13 +1384,14 @@ pub impl @protobuf.AsyncWrite for ValueType with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Sample {
   mut stack_index : Int32
   mut attribute_indices : Array[Int32]
   mut link_index : Int32
   mut values : Array[Int64]
   mut timestamps_unix_nano : Array[UInt64]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Sample with fn size_of(self) {
@@ -1624,13 +1632,14 @@ pub impl @protobuf.AsyncWrite for Sample with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Mapping {
   mut memory_start : UInt64
   mut memory_limit : UInt64
   mut file_offset : UInt64
   mut filename_strindex : Int32
   mut attribute_indices : Array[Int32]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Mapping with fn size_of(self) {
@@ -1828,9 +1837,10 @@ pub impl @protobuf.AsyncWrite for Mapping with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Stack {
   mut location_indices : Array[Int32]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Stack with fn size_of(self) {
@@ -1962,12 +1972,13 @@ pub impl @protobuf.AsyncWrite for Stack with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Location {
   mut mapping_index : Int32
   mut address : UInt64
   mut lines : Array[Line]
   mut attribute_indices : Array[Int32]
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Location with fn size_of(self) {
@@ -2154,11 +2165,12 @@ pub impl @protobuf.AsyncWrite for Location with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Line {
   mut function_index : Int32
   mut line : Int64
   mut column : Int64
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Line with fn size_of(self) {
@@ -2288,12 +2300,13 @@ pub impl @protobuf.AsyncWrite for Line with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct Function {
   mut name_strindex : Int32
   mut system_name_strindex : Int32
   mut filename_strindex : Int32
   mut start_line : Int64
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for Function with fn size_of(self) {
@@ -2443,11 +2456,12 @@ pub impl @protobuf.AsyncWrite for Function with fn write(
 }
 
 ///|
+#derive(Eq)
 pub(all) struct KeyValueAndUnit {
   mut key_strindex : Int32
   mut value : @v1.AnyValue
   mut unit_strindex : Int32
-} derive(Eq)
+}
 
 ///|
 pub impl @protobuf.Sized for KeyValueAndUnit with fn size_of(self) {

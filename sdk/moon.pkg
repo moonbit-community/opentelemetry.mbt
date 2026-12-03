@@ -1,5 +1,5 @@
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbit-community/opentelemetry/interface/baggage",
   "moonbit-community/opentelemetry/interface/common",
   "moonbit-community/opentelemetry/interface/context",
@@ -13,6 +13,4 @@ import {
   "moonbit-community/opentelemetry/sdk/trace",
 }
 
-options(
-  backend: [ "native" ],
-)
+supported_targets = "native+wasm"

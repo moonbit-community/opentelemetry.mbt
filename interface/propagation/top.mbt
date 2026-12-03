@@ -234,7 +234,7 @@ fn decode_baggage_component(value : StringView) -> String {
       is_hex_digit(value[index + 1:index + 2]) &&
       is_hex_digit(value[index + 2:index + 3]) {
       let part = value[index + 1:index + 3].to_owned()
-      let decoded = @string.parse_int(part, base=16) catch { _ => -1 }
+      let decoded = @string.parse_int(part, radix=16) catch { _ => -1 }
       if decoded >= 0 && decoded < 128 {
         match decoded.to_char() {
           Some(decoded_char) => builder.write_char(decoded_char)
@@ -336,7 +336,7 @@ fn extract_span_context(extractor : &Extractor) -> @common.SpanContext? {
   if version.length() != 2 || !is_lower_hex(version) {
     return None
   }
-  let version = @string.parse_int(version.to_owned(), base=16) catch {
+  let version = @string.parse_int(version.to_owned(), radix=16) catch {
     _ => return None
   }
   if version > 254 || (version == 0 && parts.length() != 4) {

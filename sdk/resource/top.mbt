@@ -1,10 +1,11 @@
 ///|
 /// Immutable description of the entity producing telemetry.
 /// Spec: https://opentelemetry.io/docs/specs/otel/resource/data-model/#resource-data-model
+#derive(Eq, ToJson, Debug)
 pub struct Resource {
   attributes : Map[String, @common.Value]
   schema_url : String?
-} derive(Eq, ToJson, Debug)
+}
 
 ///|
 pub extend Resource with Eq::{not_equal, equal}
