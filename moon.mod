@@ -1,6 +1,6 @@
 name = "moonbit-community/opentelemetry"
 
-version = "0.1.8"
+version = "0.2.0"
 
 import {
   "moonbitlang/protobuf@0.1.3",
