@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/opentelemetry/sdk/logs"
 
 import {
@@ -43,14 +43,14 @@ pub struct BatchConfig {
 pub fn BatchConfig::compare(Self, Self) -> Int32
 pub fn BatchConfig::default() -> Self
 pub fn BatchConfig::equal(Self, Self) -> Bool
+pub fn BatchConfig::ge(Self, Self) -> Bool
+pub fn BatchConfig::gt(Self, Self) -> Bool
 pub fn BatchConfig::hash(Self) -> Int32
 pub fn BatchConfig::hash_combine(Self, Hasher) -> Unit
+pub fn BatchConfig::le(Self, Self) -> Bool
+pub fn BatchConfig::lt(Self, Self) -> Bool
 pub fn BatchConfig::new(max_queue_size? : Int32, max_export_batch_size? : Int32, scheduled_delay_millis? : Int32, export_timeout_millis? : Int32) -> Self
 pub fn BatchConfig::not_equal(Self, Self) -> Bool
-pub fn BatchConfig::op_ge(Self, Self) -> Bool
-pub fn BatchConfig::op_gt(Self, Self) -> Bool
-pub fn BatchConfig::op_le(Self, Self) -> Bool
-pub fn BatchConfig::op_lt(Self, Self) -> Bool
 pub fn BatchConfig::to_json(Self) -> @json.Json
 pub fn BatchConfig::to_repr(Self) -> @debug.Repr
 pub impl Default for BatchConfig
@@ -191,13 +191,13 @@ pub(all) enum SeverityNumber {
 }
 pub fn SeverityNumber::compare(Self, Self) -> Int32
 pub fn SeverityNumber::equal(Self, Self) -> Bool
+pub fn SeverityNumber::ge(Self, Self) -> Bool
+pub fn SeverityNumber::gt(Self, Self) -> Bool
 pub fn SeverityNumber::hash(Self) -> Int32
 pub fn SeverityNumber::hash_combine(Self, Hasher) -> Unit
+pub fn SeverityNumber::le(Self, Self) -> Bool
+pub fn SeverityNumber::lt(Self, Self) -> Bool
 pub fn SeverityNumber::not_equal(Self, Self) -> Bool
-pub fn SeverityNumber::op_ge(Self, Self) -> Bool
-pub fn SeverityNumber::op_gt(Self, Self) -> Bool
-pub fn SeverityNumber::op_le(Self, Self) -> Bool
-pub fn SeverityNumber::op_lt(Self, Self) -> Bool
 pub fn SeverityNumber::to_json(Self) -> @json.Json
 pub fn SeverityNumber::to_repr(Self) -> @debug.Repr
 

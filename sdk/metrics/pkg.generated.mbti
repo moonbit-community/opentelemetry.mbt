@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/opentelemetry/sdk/metrics"
 
 import {
@@ -149,13 +149,13 @@ pub(all) enum InstrumentKind {
 }
 pub fn InstrumentKind::compare(Self, Self) -> Int32
 pub fn InstrumentKind::equal(Self, Self) -> Bool
+pub fn InstrumentKind::ge(Self, Self) -> Bool
+pub fn InstrumentKind::gt(Self, Self) -> Bool
 pub fn InstrumentKind::hash(Self) -> Int32
 pub fn InstrumentKind::hash_combine(Self, Hasher) -> Unit
+pub fn InstrumentKind::le(Self, Self) -> Bool
+pub fn InstrumentKind::lt(Self, Self) -> Bool
 pub fn InstrumentKind::not_equal(Self, Self) -> Bool
-pub fn InstrumentKind::op_ge(Self, Self) -> Bool
-pub fn InstrumentKind::op_gt(Self, Self) -> Bool
-pub fn InstrumentKind::op_le(Self, Self) -> Bool
-pub fn InstrumentKind::op_lt(Self, Self) -> Bool
 pub fn InstrumentKind::to_json(Self) -> @json.Json
 pub fn InstrumentKind::to_repr(Self) -> @debug.Repr
 
@@ -464,13 +464,13 @@ pub(all) enum Temporality {
 }
 pub fn Temporality::compare(Self, Self) -> Int32
 pub fn Temporality::equal(Self, Self) -> Bool
+pub fn Temporality::ge(Self, Self) -> Bool
+pub fn Temporality::gt(Self, Self) -> Bool
 pub fn Temporality::hash(Self) -> Int32
 pub fn Temporality::hash_combine(Self, Hasher) -> Unit
+pub fn Temporality::le(Self, Self) -> Bool
+pub fn Temporality::lt(Self, Self) -> Bool
 pub fn Temporality::not_equal(Self, Self) -> Bool
-pub fn Temporality::op_ge(Self, Self) -> Bool
-pub fn Temporality::op_gt(Self, Self) -> Bool
-pub fn Temporality::op_le(Self, Self) -> Bool
-pub fn Temporality::op_lt(Self, Self) -> Bool
 pub fn Temporality::to_json(Self) -> @json.Json
 pub fn Temporality::to_repr(Self) -> @debug.Repr
 

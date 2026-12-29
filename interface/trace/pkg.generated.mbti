@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/opentelemetry/interface/trace"
 
 import {
@@ -96,13 +96,13 @@ pub(all) enum SpanKind {
 }
 pub fn SpanKind::compare(Self, Self) -> Int32
 pub fn SpanKind::equal(Self, Self) -> Bool
+pub fn SpanKind::ge(Self, Self) -> Bool
+pub fn SpanKind::gt(Self, Self) -> Bool
 pub fn SpanKind::hash(Self) -> Int32
 pub fn SpanKind::hash_combine(Self, Hasher) -> Unit
+pub fn SpanKind::le(Self, Self) -> Bool
+pub fn SpanKind::lt(Self, Self) -> Bool
 pub fn SpanKind::not_equal(Self, Self) -> Bool
-pub fn SpanKind::op_ge(Self, Self) -> Bool
-pub fn SpanKind::op_gt(Self, Self) -> Bool
-pub fn SpanKind::op_le(Self, Self) -> Bool
-pub fn SpanKind::op_lt(Self, Self) -> Bool
 pub fn SpanKind::to_json(Self) -> @json.Json
 pub fn SpanKind::to_repr(Self) -> @debug.Repr
 
@@ -130,13 +130,13 @@ pub(all) enum StatusCode {
 }
 pub fn StatusCode::compare(Self, Self) -> Int32
 pub fn StatusCode::equal(Self, Self) -> Bool
+pub fn StatusCode::ge(Self, Self) -> Bool
+pub fn StatusCode::gt(Self, Self) -> Bool
 pub fn StatusCode::hash(Self) -> Int32
 pub fn StatusCode::hash_combine(Self, Hasher) -> Unit
+pub fn StatusCode::le(Self, Self) -> Bool
+pub fn StatusCode::lt(Self, Self) -> Bool
 pub fn StatusCode::not_equal(Self, Self) -> Bool
-pub fn StatusCode::op_ge(Self, Self) -> Bool
-pub fn StatusCode::op_gt(Self, Self) -> Bool
-pub fn StatusCode::op_le(Self, Self) -> Bool
-pub fn StatusCode::op_lt(Self, Self) -> Bool
 pub fn StatusCode::to_json(Self) -> @json.Json
 pub fn StatusCode::to_repr(Self) -> @debug.Repr
 

@@ -1,0 +1,1211 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+let generated_top_level_dirs : Array[String] = [
+  "collector", "common", "logs", "metrics", "profiles", "resource", "trace", "opentelemetry",
+]
+
+///|
+struct ProtoManifest {
+  include_dirs : Array[String]
+  proto_files : Array[String]
+}
+
+///|
+struct ParsedModuleName {
+  username : String
+  project_name : String
+  module_name : String
+}
+
+///|
+fn extended_trait_methods(trait_name : String) -> Array[String]? {
+  match trait_name {
+    "Eq" => Some(["equal", "not_equal"])
+    "Default" => Some(["default"])
+    "ToJson" => Some(["to_json"])
+    "@json.FromJson" => Some(["from_json"])
+    "@protobuf.Sized" => Some(["size_of"])
+    "@protobuf.Read" => Some(["read", "read_with_limit"])
+    "@protobuf.Write" => Some(["write"])
+    "@protobuf.AsyncRead" => Some(["read", "read_with_limit"])
+    "@protobuf.AsyncWrite" => Some(["write"])
+    _ => None
+  }
+}
+
+///|
+fn shadowed_by_trait(trait_name : String) -> String? {
+  match trait_name {
+    "@protobuf.AsyncRead" => Some("@protobuf.Read")
+    "@protobuf.AsyncWrite" => Some("@protobuf.Write")
+    _ => None
+  }
+}
+
+///|
+fn is_ascii_lower(u : UInt16) -> Bool {
+  let c = u.to_int()
+  c >= 'a'.to_int() && c <= 'z'.to_int()
+}
+
+///|
+fn is_ident_start(u : UInt16) -> Bool {
+  let c = u.to_int()
+  (c >= 'a'.to_int() && c <= 'z'.to_int()) ||
+  (c >= 'A'.to_int() && c <= 'Z'.to_int()) ||
+  c == '_'.to_int()
+}
+
+///|
+fn is_ident_char(u : UInt16) -> Bool {
+  let c = u.to_int()
+  is_ident_start(u) || (c >= '0'.to_int() && c <= '9'.to_int())
+}
+
+///|
+fn is_pkg_char(u : UInt16) -> Bool {
+  is_ident_char(u) || u.to_int() == '/'.to_int()
+}
+
+///|
+fn is_ws(u : UInt16) -> Bool {
+  let c = u.to_int()
+  c == ' '.to_int() ||
+  c == '\t'.to_int() ||
+  c == '\n'.to_int() ||
+  c == '\r'.to_int()
+}
+
+///|
+fn is_horiz_ws(u : UInt16) -> Bool {
+  let c = u.to_int()
+  c == ' '.to_int() || c == '\t'.to_int()
+}
+
+///|
+fn starts_with_at(s : String, pos : Int32, needle : String) -> Bool {
+  let nlen = needle.length()
+  if pos < 0 || pos + nlen > s.length() {
+    return false
+  }
+  for j in 0..<nlen {
+    if s[pos + j] != needle[j] {
+      return false
+    }
+  }
+  true
+}
+
+///|
+async fn write_stderr(message : String) -> Unit {
+  @stdio.stderr.text.write(message) catch {
+    _ => ()
+  }
+}
+
+///|
+async fn find_root_dir() -> String {
+  let mut dir = @path.Path(@fs.realpath("."))
+  for ;; {
+    let moon_mod = dir.join(@path.Path("moon.mod")).to_string()
+    let manifest = dir
+      .join(@path.Path("scripts/otel_protocol_manifest.json"))
+      .to_string()
+    if @fs.exists(moon_mod) && @fs.exists(manifest) {
+      return dir.to_string()
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      break
+    }
+    dir = parent
+  }
+  fail("could not locate repository root")
+}
+
+///|
+async fn read_module_name(file_path : String) -> String {
+  let source = @fs.read_text(file_path)
+  for line_view in source.split("\n") {
+    let line = line_view.trim().to_owned()
+    if !line.has_prefix("name") {
+      continue
+    }
+    let mut i = 4
+    let n = line.length()
+    while i < n && is_horiz_ws(line[i]) {
+      i += 1
+    }
+    if i >= n || line[i] != '=' {
+      continue
+    }
+    i += 1
+    while i < n && is_horiz_ws(line[i]) {
+      i += 1
+    }
+    if i >= n || line[i] != '"' {
+      continue
+    }
+    i += 1
+    let start = i
+    while i < n && line[i] != '"' {
+      i += 1
+    }
+    if i > start && i == n - 1 && line[i] == '"' {
+      return line[start:i].to_owned()
+    }
+  }
+  fail("Expected \"name\" in \{file_path}")
+}
+
+///|
+fn parse_module_name(module_name : String) -> ParsedModuleName raise {
+  let parts : Array[String] = []
+  for part in module_name.split("/") {
+    parts.push(part.to_owned())
+  }
+  if parts.length() != 2 || parts[0] == "" || parts[1] == "" {
+    fail("Expected module name in username/project form, got \{module_name}")
+  }
+  { username: parts[0], project_name: parts[1], module_name, }
+}
+
+///|
+fn read_manifest_string_array(
+  manifest : Map[String, Json],
+  field_name : String,
+  file_path : String,
+) -> Array[String] raise {
+  guard manifest.get(field_name) is Some(Array(items)) && !items.is_empty() else {
+    fail("Expected non-empty \"\{field_name}\" array in \{file_path}")
+  }
+  let result : Array[String] = []
+  for item in items {
+    guard item is String(s) && s != "" else {
+      fail(
+        "Expected \"\{field_name}\" in \{file_path} to contain only non-empty strings",
+      )
+    }
+    if @path.Path(s).is_absolute() || s.has_prefix("/") || s.has_prefix("\\") {
+      fail(
+        "Expected \"\{field_name}\" entry to be relative and stay inside repository: \{s}",
+      )
+    }
+    for seg in s.split("/") {
+      for subseg in seg.split("\\") {
+        if subseg == ".." {
+          fail(
+            "Expected \"\{field_name}\" entry to be relative and stay inside repository: \{s}",
+          )
+        }
+      }
+    }
+    result.push(s)
+  }
+  result
+}
+
+///|
+async fn load_proto_manifest(file_path : String) -> ProtoManifest {
+  let parsed = @json.parse(@fs.read_text(file_path))
+  guard parsed is Object(manifest) else {
+    fail("Expected JSON object in \{file_path}")
+  }
+  {
+    include_dirs: read_manifest_string_array(manifest, "includeDirs", file_path),
+    proto_files: read_manifest_string_array(manifest, "protoFiles", file_path),
+  }
+}
+
+///|
+async fn walk_files(dir_path : String) -> Array[String] {
+  if !@fs.exists(dir_path) {
+    return []
+  }
+  let files : Array[String] = []
+  let entries = @fs.readdir(dir_path, sort=true)
+  let base = @path.Path(dir_path)
+  for entry in entries {
+    let entry_path = base.join(@path.Path(entry)).to_string()
+    match @fs.kind(entry_path) {
+      Directory =>
+        for nested in walk_files(entry_path) {
+          files.push(nested)
+        }
+      Regular => files.push(entry_path)
+      _ => ()
+    }
+  }
+  files
+}
+
+///|
+async fn walk_package_dirs(dir_path : String) -> Array[String] {
+  let dirs : Array[String] = []
+  for file_path in walk_files(dir_path) {
+    let p = @path.Path(file_path)
+    if p.basename() == "moon.pkg" {
+      dirs.push(p.dirname().to_string())
+    }
+  }
+  dirs
+}
+
+///|
+async fn copy_dir_recursive(src : String, dst : String) -> Unit {
+  @fs.mkdir(dst, recursive=true, allow_existing=true)
+  let src_base = @path.Path(src)
+  let dst_base = @path.Path(dst)
+  for entry in @fs.readdir(src, sort=true) {
+    let src_entry = src_base.join(@path.Path(entry)).to_string()
+    let dst_entry = dst_base.join(@path.Path(entry)).to_string()
+    match @fs.kind(src_entry) {
+      Directory => copy_dir_recursive(src_entry, dst_entry)
+      Regular =>
+        @fs.write_binary(
+          dst_entry,
+          @fs.read_binary(src_entry),
+          create_mode=CreateOrTruncate,
+        )
+      _ => ()
+    }
+  }
+}
+
+///|
+async fn contains_proto_files(dir_path : String) -> Bool {
+  for file_path in walk_files(dir_path) {
+    if file_path.has_suffix(".proto") {
+      return true
+    }
+  }
+  false
+}
+
+///|
+async fn is_regular_file(file_path : String) -> Bool {
+  if !@fs.exists(file_path) {
+    return false
+  }
+  let kind = @fs.kind(file_path) catch { _ => return false }
+  kind == Regular
+}
+
+///|
+async fn run_command(
+  root_dir : String,
+  command : String,
+  args : Array[String],
+) -> Unit {
+  let display = [command, ..args].join(" ")
+  let result = @process.run(
+    command,
+    args,
+    cwd=root_dir,
+    stdin=Inherit,
+    stdout=Inherit,
+    stderr=Inherit,
+    accepted_exit_code=_ => true,
+  ) catch {
+    err => fail("Failed to run \{display}: \{err}")
+  }
+  if result.exit_code != 0 {
+    fail("Command failed (\{result.exit_code}): \{display}")
+  }
+}
+
+///|
+async fn ensure_proto_sources(
+  root_dir : String,
+  proto_submodule_dir : String,
+) -> Unit {
+  if contains_proto_files(proto_submodule_dir) {
+    return
+  }
+  println("Initializing the OpenTelemetry proto submodule...")
+  run_command(root_dir, "git", [
+    "submodule", "update", "--init", "--recursive", "third_party/opentelemetry-proto",
+  ])
+  if !contains_proto_files(proto_submodule_dir) {
+    fail(
+      "OpenTelemetry proto sources are still missing under \{proto_submodule_dir}",
+    )
+  }
+}
+
+///|
+async fn ensure_plugin_executable(
+  root_dir : String,
+  protoc_gen_mbt_exe_path : String,
+) -> String {
+  if !is_regular_file(protoc_gen_mbt_exe_path) {
+    let rel = @path.Path(protoc_gen_mbt_exe_path)
+      .relative(base=@path.Path(root_dir))
+      .to_string() catch {
+        _ => protoc_gen_mbt_exe_path
+      }
+    fail(
+      "Missing \{rel}. Install protoc-gen-mbt.exe manually from https://github.com/moonbitlang/protoc-gen-mbt and place the executable in the project root.",
+    )
+  }
+  protoc_gen_mbt_exe_path
+}
+
+///|
+async fn run_protoc(
+  root_dir : String,
+  out_dir : String,
+  plugin_exe_path : String,
+  username : String,
+  project_name : String,
+  proto_files : Array[String],
+  include_dirs : Array[String],
+) -> Unit {
+  let root_path = @path.Path(root_dir)
+  let proto_paths : Array[String] = []
+  for dir_path in include_dirs {
+    let abs = root_path.join(@path.Path(dir_path)).to_string()
+    if !@fs.exists(abs) {
+      fail("Missing expected proto input: \{abs}")
+    }
+    proto_paths.push(abs)
+  }
+  let absolute_proto_files : Array[String] = []
+  for file_path in proto_files {
+    let abs = root_path.join(@path.Path(file_path)).to_string()
+    if !@fs.exists(abs) {
+      fail("Missing expected proto input: \{abs}")
+    }
+    absolute_proto_files.push(abs)
+  }
+
+  println("Generating \{absolute_proto_files.length()} protobuf files...")
+  let args : Array[String] = [
+    "--experimental_allow_proto3_optional",
+    "--plugin=protoc-gen-mbt=\{plugin_exe_path}",
+  ]
+  for dir_path in proto_paths {
+    args.push("--proto_path=\{dir_path}")
+  }
+  args.push("--mbt_out=\{out_dir}")
+  args.push(
+    "--mbt_opt=username=\{username},project_name=\{project_name},json=true,async=true,derive=Eq",
+  )
+  for file_path in absolute_proto_files {
+    args.push(file_path)
+  }
+  run_command(root_dir, "protoc", args)
+}
+
+///|
+fn ensure_json_import(content : String, file_path : String) -> String raise {
+  if content.contains("\"moonbitlang/core/json\"") {
+    return content
+  }
+  let protobuf_import = "  \"moonbitlang/protobuf\",\n"
+  if !content.contains(protobuf_import) {
+    fail("Could not locate protobuf import in \{file_path}")
+  }
+  content.replace(
+    old=protobuf_import,
+    new="\{protobuf_import}  \"moonbitlang/core/json\",\n",
+  )
+}
+
+///|
+fn find_alias_rewrites(
+  package_dir : String,
+  moon_pkg_content : String,
+) -> Array[(String, String)] {
+  let current_alias = @path.Path(package_dir).basename().to_owned()
+  let matches : Array[String] = []
+  let used_aliases : Map[String, Bool] = Map([])
+  let n = moon_pkg_content.length()
+  let mut i = 0
+  while i < n {
+    if moon_pkg_content[i] == '"' {
+      i += 1
+      while i < n && moon_pkg_content[i] != '"' {
+        i += 1
+      }
+      if i < n && moon_pkg_content[i] == '"' {
+        i += 1
+        let ws_start = i
+        while i < n && is_ws(moon_pkg_content[i]) {
+          i += 1
+        }
+        if i > ws_start && i < n && moon_pkg_content[i] == '@' {
+          let alias_start = i + 1
+          let mut j = alias_start
+          while j < n && is_ident_char(moon_pkg_content[j]) {
+            j += 1
+          }
+          if j > alias_start && j < n && moon_pkg_content[j] == ',' {
+            let alias_name = moon_pkg_content[alias_start:j].to_owned()
+            matches.push(alias_name)
+            used_aliases[alias_name] = true
+            i = j + 1
+            continue
+          }
+        }
+      }
+    } else {
+      i += 1
+    }
+  }
+
+  let rewrites : Array[(String, String)] = []
+  for imported_alias in matches {
+    if imported_alias != current_alias {
+      continue
+    }
+    let mut next_alias = "\{imported_alias}_dep"
+    while used_aliases.contains(next_alias) {
+      next_alias = "\{next_alias}_"
+    }
+    used_aliases[next_alias] = true
+    rewrites.push((imported_alias, next_alias))
+  }
+  rewrites
+}
+
+///|
+fn rewrite_legacy_derives(content : String) -> String {
+  let out = StringBuilder()
+  let n = content.length()
+  let mut i = 0
+  while i < n {
+    let at_line_start = i == 0 || content[i - 1] == '\n'
+    if at_line_start {
+      let mut p = i
+      if starts_with_at(content, p, "pub(") {
+        p += 4
+        let vis_start = p
+        while p < n && is_ascii_lower(content[p]) {
+          p += 1
+        }
+        if p > vis_start && starts_with_at(content, p, ") ") {
+          p += 2
+        } else {
+          p = i
+        }
+      } else if starts_with_at(content, p, "pub ") {
+        p += 4
+      }
+      let kw_ok = if starts_with_at(content, p, "struct ") {
+        p += 7
+        true
+      } else if starts_with_at(content, p, "enum ") {
+        p += 5
+        true
+      } else {
+        false
+      }
+      if kw_ok {
+        let header_start = p
+        while p < n && content[p] != '\n' && content[p] != '{' {
+          p += 1
+        }
+        if p > header_start && p < n && content[p] == '{' {
+          p += 1
+          while p < n && content[p] != '{' && content[p] != '}' {
+            p += 1
+          }
+          if p < n && content[p] == '}' {
+            let decl_end = p + 1
+            p = decl_end
+            let ws_start = p
+            while p < n && is_horiz_ws(content[p]) {
+              p += 1
+            }
+            if p > ws_start && starts_with_at(content, p, "derive(") {
+              p += 7
+              let traits_start = p
+              while p < n && content[p] != ')' && content[p] != '\n' {
+                p += 1
+              }
+              if p < n && content[p] == ')' {
+                let traits = content[traits_start:p]
+                let decl = content[i:decl_end]
+                out.write_string("#derive(\{traits})\n\{decl}")
+                i = p + 1
+                continue
+              }
+            }
+          }
+        }
+      }
+    }
+    out.write_view(content[i:i + 1])
+    i += 1
+  }
+  out.to_string()
+}
+
+///|
+fn rewrite_base64_decode(content : String) -> String {
+  let needle = "@protobuf.base64_decode(value)"
+  let replacement = "@protobuf.base64_decode(value) catch {\n          _ => raise JsonDecodeError((path.add_key(key), \"Invalid base64\"))\n        }"
+  let out = StringBuilder()
+  let n = content.length()
+  let m = needle.length()
+  let mut i = 0
+  while i < n {
+    if starts_with_at(content, i, needle) {
+      let mut j = i + m
+      while j < n && is_ws(content[j]) {
+        j += 1
+      }
+      let has_catch = starts_with_at(content, j, "catch") &&
+        (j + 5 >= n || !is_ident_char(content[j + 5]))
+      if has_catch {
+        out.write_string(needle)
+      } else {
+        out.write_string(replacement)
+      }
+      i += m
+    } else {
+      out.write_view(content[i:i + 1])
+      i += 1
+    }
+  }
+  out.to_string()
+}
+
+///|
+fn try_match_to_json_at(
+  content : String,
+  start : Int32,
+) -> (StringView, Int32)? {
+  let n = content.length()
+  let mut p = start
+  if p < n && content[p] == '@' {
+    p += 1
+    if p >= n || !is_ident_start(content[p]) {
+      return None
+    }
+    p += 1
+    while p < n && is_pkg_char(content[p]) {
+      p += 1
+    }
+    if p >= n || content[p] != '.' {
+      return None
+    }
+    p += 1
+  }
+  if p >= n || !is_ident_start(content[p]) {
+    return None
+  }
+  let ident_start = p
+  p += 1
+  while p < n && (is_ident_char(content[p]) || content[p] == '.') {
+    p += 1
+  }
+  let ident_end = p
+  // Case 1: optional call args `(...)` followed by `.to_json()`
+  if p < n && content[p] == '(' {
+    let mut q = p + 1
+    while q < n && content[q] != '(' && content[q] != ')' && content[q] != '\n' {
+      q += 1
+    }
+    if q < n &&
+      content[q] == ')' &&
+      starts_with_at(content, q + 1, ".to_json()") {
+      return Some((content[start:q + 1], q + 1 + ".to_json()".length()))
+    }
+  }
+  // Case 2: `.to_json` was consumed greedily as part of `[A-Za-z_][\w.]*`
+  let suffix = ".to_json"
+  let slen = suffix.length()
+  if ident_end - ident_start > slen &&
+    starts_with_at(content, ident_end - slen, suffix) &&
+    starts_with_at(content, ident_end, "()") {
+    return Some((content[start:ident_end - slen], ident_end + 2))
+  }
+  None
+}
+
+///|
+fn rewrite_to_json_calls(content : String) -> String {
+  let out = StringBuilder()
+  let n = content.length()
+  let mut i = 0
+  while i < n {
+    match try_match_to_json_at(content, i) {
+      Some((expr, next_pos)) => {
+        out.write_string("Json(\{expr})")
+        i = next_pos
+      }
+      None => {
+        out.write_view(content[i:i + 1])
+        i += 1
+      }
+    }
+  }
+  out.to_string()
+}
+
+///|
+fn rewrite_top_mbt(content : String) -> String {
+  let s = rewrite_legacy_derives(content)
+  let s = rewrite_base64_decode(s)
+  let s = rewrite_to_json_calls(s)
+  s
+  .replace_all(old="for {", new="for ;; {")
+  .replace_all(
+    old="DoubleValue(v) => { size += 1U + 8U }",
+    new="DoubleValue(_) => { size += 1U + 8U }",
+  )
+  .replace_all(
+    old="AsDouble(v) => { size += 1U + 8U }",
+    new="AsDouble(_) => { size += 1U + 8U }",
+  )
+  .replace_all(
+    old="AsInt(v) => { size += 1U + 8U }",
+    new="AsInt(_) => { size += 1U + 8U }",
+  )
+  .replace_all(
+    old="if self.sum is Some(v) {\n    size += 1U + 8U\n  }",
+    new="if self.sum is Some(_) {\n    size += 1U + 8U\n  }",
+  )
+  .replace_all(
+    old="if self.min is Some(v) {\n    size += 1U + 8U\n  }",
+    new="if self.min is Some(_) {\n    size += 1U + 8U\n  }",
+  )
+  .replace_all(
+    old="if self.max is Some(v) {\n    size += 1U + 8U\n  }",
+    new="if self.max is Some(_) {\n    size += 1U + 8U\n  }",
+  )
+  .replace_all(
+    old="pub impl @protobuf.Sized for SummaryDataPoint_ValueAtQuantile with size_of(self) {",
+    new="pub impl @protobuf.Sized for SummaryDataPoint_ValueAtQuantile with size_of(_self) {",
+  )
+}
+
+///|
+fn parse_type_decl_name(line : String) -> String? {
+  let n = line.length()
+  let mut p = 0
+  if starts_with_at(line, p, "pub(") {
+    p += 4
+    let vis_start = p
+    while p < n && is_ascii_lower(line[p]) {
+      p += 1
+    }
+    if p > vis_start && p < n && line[p] == ')' {
+      p += 1
+      let ws_start = p
+      while p < n && is_horiz_ws(line[p]) {
+        p += 1
+      }
+      if p == ws_start {
+        return None
+      }
+    } else {
+      return None
+    }
+  } else if starts_with_at(line, p, "pub") &&
+    p + 3 < n &&
+    is_horiz_ws(line[p + 3]) {
+    p += 3
+    while p < n && is_horiz_ws(line[p]) {
+      p += 1
+    }
+  }
+  if starts_with_at(line, p, "struct") && p + 6 < n && is_horiz_ws(line[p + 6]) {
+    p += 6
+  } else if starts_with_at(line, p, "enum") &&
+    p + 4 < n &&
+    is_horiz_ws(line[p + 4]) {
+    p += 4
+  } else {
+    return None
+  }
+  while p < n && is_horiz_ws(line[p]) {
+    p += 1
+  }
+  if p >= n || !is_ident_start(line[p]) {
+    return None
+  }
+  let name_start = p
+  p += 1
+  while p < n && is_ident_char(line[p]) {
+    p += 1
+  }
+  Some(line[name_start:p].to_owned())
+}
+
+///|
+fn parse_pub_impl_line(line : String) -> (String, String)? {
+  let n = line.length()
+  let mut p = 0
+  if !starts_with_at(line, p, "pub") {
+    return None
+  }
+  p += 3
+  let ws1 = p
+  while p < n && is_horiz_ws(line[p]) {
+    p += 1
+  }
+  if p == ws1 || !starts_with_at(line, p, "impl") {
+    return None
+  }
+  p += 4
+  let ws2 = p
+  while p < n && is_horiz_ws(line[p]) {
+    p += 1
+  }
+  if p == ws2 {
+    return None
+  }
+  let trait_start = p
+  while p < n && !is_ws(line[p]) {
+    p += 1
+  }
+  if p == trait_start {
+    return None
+  }
+  let trait_name = line[trait_start:p].to_owned()
+  let ws3 = p
+  while p < n && is_horiz_ws(line[p]) {
+    p += 1
+  }
+  if p == ws3 || !starts_with_at(line, p, "for") {
+    return None
+  }
+  p += 3
+  let ws4 = p
+  while p < n && is_horiz_ws(line[p]) {
+    p += 1
+  }
+  if p == ws4 || p >= n || !is_ident_start(line[p]) {
+    return None
+  }
+  let type_start = p
+  p += 1
+  while p < n && is_ident_char(line[p]) {
+    p += 1
+  }
+  let type_name = line[type_start:p].to_owned()
+  let ws5 = p
+  while p < n && is_horiz_ws(line[p]) {
+    p += 1
+  }
+  if p == ws5 || !starts_with_at(line, p, "with") {
+    return None
+  }
+  let after_with = p + 4
+  if after_with < n && is_ident_char(line[after_with]) {
+    return None
+  }
+  Some((trait_name, type_name))
+}
+
+///|
+fn add_explicit_extends(content : String) -> String raise {
+  let traits_by_type : Map[String, Array[String]] = Map([])
+  let type_order : Array[String] = []
+  let add_trait = fn(type_name : String, trait_name : String) -> Unit raise {
+    guard extended_trait_methods(trait_name) is Some(_) else {
+      fail("Unexpected trait \{trait_name} for \{type_name} in generated code")
+    }
+    match traits_by_type.get(type_name) {
+      Some(traits) =>
+        if !traits.contains(trait_name) {
+          traits.push(trait_name)
+        }
+      None => {
+        traits_by_type[type_name] = [trait_name]
+        type_order.push(type_name)
+      }
+    }
+  }
+
+  let lines : Array[String] = []
+  for line in content.split("\n") {
+    lines.push(line.to_owned())
+  }
+
+  // Pass 1: `#derive(...)` followed immediately by `struct`/`enum` declaration.
+  for i in 0..<lines.length() {
+    let line = lines[i]
+    if line.has_prefix("#derive(") &&
+      line.has_suffix(")") &&
+      i + 1 < lines.length() {
+      let inner = line[8:line.length() - 1]
+      if !inner.contains(")") {
+        match parse_type_decl_name(lines[i + 1]) {
+          Some(type_name) =>
+            for raw_trait in inner.split(",") {
+              let trait_name = raw_trait.trim().to_owned()
+              if trait_name != "" {
+                add_trait(type_name, trait_name)
+              }
+            }
+          None => ()
+        }
+      }
+    }
+  }
+
+  // Pass 2: `pub impl <Trait> for <Type> with ...`
+  for line in lines {
+    match parse_pub_impl_line(line) {
+      Some((trait_name, type_name)) => add_trait(type_name, trait_name)
+      None => ()
+    }
+  }
+
+  let extensions : Array[String] = []
+  for type_name in type_order {
+    let traits = traits_by_type[type_name]
+    for trait_name in traits {
+      if shadowed_by_trait(trait_name) is Some(shadowing) &&
+        traits.contains(shadowing) {
+        continue
+      }
+      if content.contains("extend \{type_name} with \{trait_name}::") {
+        continue
+      }
+      guard extended_trait_methods(trait_name) is Some(method_list) else {
+        fail(
+          "Unexpected trait \{trait_name} for \{type_name} in generated code",
+        )
+      }
+      let methods = method_list.join(", ")
+      extensions.push(
+        "///|\npub extend \{type_name} with \{trait_name}::{\{methods}}\n",
+      )
+    }
+  }
+
+  if extensions.is_empty() {
+    return content
+  }
+
+  let mut trim_end = content.length()
+  while trim_end > 0 && content[trim_end - 1] == '\n' {
+    trim_end -= 1
+  }
+  let base = content[0:trim_end].to_owned()
+  let joined = extensions.join("\n")
+  "\{base}\n\n\{joined}"
+}
+
+///|
+fn postprocess_top_mbt(content : String) -> String raise {
+  add_explicit_extends(rewrite_top_mbt(content))
+}
+
+///|
+async fn sync_generated_tree(
+  out_dir : String,
+  project_name : String,
+  module_name : String,
+  protocol_dir : String,
+) -> Unit {
+  let generated_src_dir = @path.Path(out_dir)
+    .join(@path.Path(project_name))
+    .join(@path.Path("src/opentelemetry/proto"))
+    .to_string()
+  if !@fs.exists(generated_src_dir) {
+    fail("Expected generated OpenTelemetry code under \{generated_src_dir}")
+  }
+
+  @fs.mkdir(protocol_dir, recursive=true, allow_existing=true)
+  let protocol_path = @path.Path(protocol_dir)
+  for dirname in generated_top_level_dirs {
+    @fs.remove(
+      protocol_path.join(@path.Path(dirname)).to_string(),
+      recursive=true,
+      allow_missing=true,
+    )
+  }
+
+  let gen_path = @path.Path(generated_src_dir)
+  for entry in @fs.readdir(generated_src_dir, sort=true) {
+    let src_entry = gen_path.join(@path.Path(entry)).to_string()
+    let dst_entry = protocol_path.join(@path.Path(entry)).to_string()
+    match @fs.kind(src_entry) {
+      Directory => copy_dir_recursive(src_entry, dst_entry)
+      Regular =>
+        @fs.write_binary(
+          dst_entry,
+          @fs.read_binary(src_entry),
+          create_mode=CreateOrTruncate,
+        )
+      _ => ()
+    }
+  }
+
+  let import_prefix = "\"\{module_name}/opentelemetry/proto/"
+  let rewritten_import_prefix = "\"\{module_name}/protocol/"
+
+  for package_dir in walk_package_dirs(protocol_dir) {
+    let pkg_path = @path.Path(package_dir)
+    let moon_pkg_path = pkg_path.join(@path.Path("moon.pkg")).to_string()
+    let top_mbt_path = pkg_path.join(@path.Path("top.mbt")).to_string()
+
+    let mut moon_pkg_content = @fs.read_text(moon_pkg_path)
+    moon_pkg_content = moon_pkg_content.replace_all(
+      old=import_prefix,
+      new=rewritten_import_prefix,
+    )
+    moon_pkg_content = ensure_json_import(moon_pkg_content, moon_pkg_path)
+
+    let mut top_mbt_content = postprocess_top_mbt(@fs.read_text(top_mbt_path))
+
+    for pair in find_alias_rewrites(package_dir, moon_pkg_content) {
+      let (old_alias, new_alias) = pair
+      moon_pkg_content = moon_pkg_content.replace_all(
+        old="@\{old_alias},",
+        new="@\{new_alias},",
+      )
+      top_mbt_content = top_mbt_content.replace_all(
+        old="@\{old_alias}.",
+        new="@\{new_alias}.",
+      )
+    }
+
+    @fs.write_text(
+      moon_pkg_path,
+      moon_pkg_content,
+      create_mode=CreateOrTruncate,
+    )
+    @fs.write_text(top_mbt_path, top_mbt_content, create_mode=CreateOrTruncate)
+  }
+}
+
+///|
+fn main {
+  try {
+    let root_dir = find_root_dir()
+    let root_path = @path.Path(root_dir)
+    let root_moon_mod_path = root_path.join(@path.Path("moon.mod")).to_string()
+    let proto_manifest_path = root_path
+      .join(@path.Path("scripts/otel_protocol_manifest.json"))
+      .to_string()
+    let proto_submodule_dir = root_path
+      .join(@path.Path("third_party/opentelemetry-proto"))
+      .to_string()
+    let protoc_gen_mbt_exe_path = root_path
+      .join(@path.Path("protoc-gen-mbt.exe"))
+      .to_string()
+    let protocol_dir = root_path.join(@path.Path("protocol")).to_string()
+
+    let cli_args = @env.args()
+    if cli_args.contains("--postprocess-only") {
+      // Re-apply the post-processing to the checked-in generated code without
+      // re-running protoc (useful when only the post-processing changed).
+      for package_dir in walk_package_dirs(protocol_dir) {
+        let top_mbt_path = @path.Path(package_dir)
+          .join(@path.Path("top.mbt"))
+          .to_string()
+        let updated = postprocess_top_mbt(@fs.read_text(top_mbt_path))
+        @fs.write_text(top_mbt_path, updated, create_mode=CreateOrTruncate)
+      }
+      run_command(root_dir, "moon", ["info"])
+      run_command(root_dir, "moon", ["fmt"])
+      return
+    }
+
+    let module_name = read_module_name(root_moon_mod_path)
+    let parsed = parse_module_name(module_name)
+
+    ensure_proto_sources(root_dir, proto_submodule_dir)
+
+    let plugin_exe_path = ensure_plugin_executable(
+      root_dir, protoc_gen_mbt_exe_path,
+    )
+    let manifest = load_proto_manifest(proto_manifest_path)
+
+    let temp_dir = @fs.tmpdir(prefix="opentelemetry-protocol-")
+    @async.with_task_group(group => {
+      group.add_defer(() => {
+        @fs.remove(temp_dir, recursive=true, allow_missing=true) catch {
+          _ => ()
+        }
+      })
+
+      let out_dir = @path.Path(temp_dir).join(@path.Path("out")).to_string()
+      @fs.mkdir(out_dir, recursive=true, allow_existing=true)
+
+      run_protoc(
+        root_dir,
+        out_dir,
+        plugin_exe_path,
+        parsed.username,
+        parsed.project_name,
+        manifest.proto_files,
+        manifest.include_dirs,
+      )
+
+      sync_generated_tree(
+        out_dir,
+        parsed.project_name,
+        parsed.module_name,
+        protocol_dir,
+      )
+
+      println("Refreshing MoonBit interfaces and formatting generated code...")
+      run_command(root_dir, "moon", ["info"])
+      run_command(root_dir, "moon", ["fmt"])
+
+      let package_count = walk_package_dirs(protocol_dir).length()
+      let rel_protocol = @path.Path(protocol_dir)
+        .relative(base=root_path)
+        .to_string() catch {
+          _ => "protocol"
+        }
+      println(
+        "Generated \{package_count} MoonBit packages under \{rel_protocol}",
+      )
+    })
+  } catch {
+    err => {
+      write_stderr("\{err}\n")
+      @env.exit(1)
+    }
+  }
+}
+
+///|
+let expected_include_dirs : Array[String] = ["third_party/opentelemetry-proto"]
+
+///|
+let expected_proto_files : Array[String] = [
+  "third_party/opentelemetry-proto/opentelemetry/proto/common/v1/common.proto", "third_party/opentelemetry-proto/opentelemetry/proto/resource/v1/resource.proto",
+  "third_party/opentelemetry-proto/opentelemetry/proto/trace/v1/trace.proto", "third_party/opentelemetry-proto/opentelemetry/proto/collector/trace/v1/trace_service.proto",
+  "third_party/opentelemetry-proto/opentelemetry/proto/metrics/v1/metrics.proto",
+  "third_party/opentelemetry-proto/opentelemetry/proto/collector/metrics/v1/metrics_service.proto",
+  "third_party/opentelemetry-proto/opentelemetry/proto/logs/v1/logs.proto", "third_party/opentelemetry-proto/opentelemetry/proto/collector/logs/v1/logs_service.proto",
+  "third_party/opentelemetry-proto/opentelemetry/proto/profiles/v1development/profiles.proto",
+  "third_party/opentelemetry-proto/opentelemetry/proto/collector/profiles/v1development/profiles_service.proto",
+]
+
+///|
+async test "proto manifest is maintained in this repository" {
+  let root_dir = find_root_dir()
+  let manifest_path = @path.Path(root_dir)
+    .join(@path.Path("scripts/otel_protocol_manifest.json"))
+    .to_string()
+  let manifest = load_proto_manifest(manifest_path)
+  assert_eq(manifest.include_dirs, expected_include_dirs)
+  assert_eq(manifest.proto_files, expected_proto_files)
+}
+
+///|
+async test "generator parses the current moon.mod module name" {
+  let root_dir = find_root_dir()
+  let moon_mod_path = @path.Path(root_dir)
+    .join(@path.Path("moon.mod"))
+    .to_string()
+  assert_eq(read_module_name(moon_mod_path), "moonbit-community/opentelemetry")
+}
+
+///|
+async test "official opentelemetry proto source is a repository submodule" {
+  let root_dir = find_root_dir()
+  let root_path = @path.Path(root_dir)
+  let gitmodules = @fs.read_text(
+    root_path.join(@path.Path(".gitmodules")).to_string(),
+  )
+  assert_true(gitmodules.contains("path = third_party/opentelemetry-proto"))
+  assert_true(
+    gitmodules.contains(
+      "url = https://github.com/open-telemetry/opentelemetry-proto",
+    ),
+  )
+  let submodule_dir = root_path
+    .join(@path.Path("third_party/opentelemetry-proto"))
+    .to_string()
+  assert_true(@fs.exists(submodule_dir))
+  if !@fs.readdir(submodule_dir).is_empty() {
+    assert_true(
+      @fs.exists(
+        root_path
+        .join(
+          @path.Path(
+            "third_party/opentelemetry-proto/opentelemetry/proto/common/v1/common.proto",
+          ),
+        )
+        .to_string(),
+      ),
+    )
+  }
+}
+
+///|
+async test "tracez protocol is not generated or vendored" {
+  let root_dir = find_root_dir()
+  let root_path = @path.Path(root_dir)
+  let manifest = @fs.read_text(
+    root_path
+    .join(@path.Path("scripts/otel_protocol_manifest.json"))
+    .to_string(),
+  )
+  assert_false(manifest.contains("tracez"))
+  assert_false(
+    @fs.exists(
+      root_path
+      .join(@path.Path("third_party/otel-extra-proto/tracez.proto"))
+      .to_string(),
+    ),
+  )
+  assert_false(
+    @fs.exists(root_path.join(@path.Path("protocol/tracez")).to_string()),
+  )
+}
+
+///|
+test "generator declares trait method promotion explicitly" {
+  let source = [
+    "pub(all) struct Foo {", "  x : Int", "} derive(Eq)", "", "pub impl @protobuf.Read for Foo with fn read_with_limit(reader, limit) {",
+    "}", "", "pub impl @protobuf.AsyncRead for Foo with fn read_with_limit(reader, limit) {",
+    "}", "",
+  ].join("\n")
+  let output = postprocess_top_mbt(source)
+  assert_true(output.has_prefix("#derive(Eq)\npub(all) struct Foo {"))
+  assert_false(output.contains("} derive("))
+  assert_true(output.contains("pub extend Foo with Eq::{equal, not_equal}"))
+  assert_true(
+    output.contains(
+      "pub extend Foo with @protobuf.Read::{read, read_with_limit}",
+    ),
+  )
+  assert_false(output.contains("@protobuf.AsyncRead::"))
+  assert_eq(postprocess_top_mbt(output), output)
+}
+
+///|
+test "generator handles fallible Base64 decoding without duplicate handlers" {
+  let source = [
+    "      (\"traceId\", String(value)) =>", "        message.trace_id = @protobuf.base64_decode(value)",
+    "      (\"spanId\", String(value)) =>", "        message.span_id = @protobuf.base64_decode(value) catch {",
+    "          _ => raise @json.JsonDecodeError((path.add_key(key), \"Existing handler\"))",
+    "        }", "",
+  ].join("\n")
+  let output = postprocess_top_mbt(source)
+  let mut count = 0
+  let needle = "base64_decode(value) catch"
+  for i in 0..<output.length() {
+    if starts_with_at(output, i, needle) {
+      count += 1
+    }
+  }
+  assert_eq(count, 2)
+  assert_true(output.contains("path.add_key(key), \"Invalid base64\""))
+  assert_true(output.contains("path.add_key(key), \"Existing handler\""))
+  assert_eq(postprocess_top_mbt(output), output)
+}

@@ -17,7 +17,7 @@ pub(all) enum SpanKind {
 pub extend SpanKind with Eq::{not_equal, equal}
 
 ///|
-pub extend SpanKind with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend SpanKind with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend SpanKind with Hash::{hash, hash_combine}
@@ -42,7 +42,7 @@ pub(all) enum StatusCode {
 pub extend StatusCode with Eq::{not_equal, equal}
 
 ///|
-pub extend StatusCode with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend StatusCode with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend StatusCode with Hash::{hash, hash_combine}

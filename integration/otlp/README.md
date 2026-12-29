@@ -29,7 +29,6 @@ Each test drives the public API end to end:
 
 ## Prerequisites
 
-- Node.js
 - MoonBit toolchain with `moon`
 - either Docker or a local `otelcol` binary installed as described in `DEVENV.md`
 
@@ -38,22 +37,22 @@ Each test drives the public API end to end:
 From the repository root with Docker and the default pinned collector image:
 
 ```bash
-integration/otlp/scripts/test_with_docker.mjs
+moon run --target native integration/otlp/scripts/test_with_docker.mbtx
 ```
 
 With a local `otelcol` binary installed in the standard path from `DEVENV.md`:
 
 ```bash
-integration/otlp/scripts/test_with_binary.mjs
+moon run --target native integration/otlp/scripts/test_with_binary.mbtx
 ```
 
 To run a subset:
 
 ```bash
-integration/otlp/scripts/test_with_docker.mjs traces
-integration/otlp/scripts/test_with_docker.mjs logs metrics fullstack
-integration/otlp/scripts/test_with_binary.mjs traces
-integration/otlp/scripts/test_with_binary.mjs logs metrics fullstack
+moon run --target native integration/otlp/scripts/test_with_docker.mbtx traces
+moon run --target native integration/otlp/scripts/test_with_docker.mbtx logs metrics fullstack
+moon run --target native integration/otlp/scripts/test_with_binary.mbtx traces
+moon run --target native integration/otlp/scripts/test_with_binary.mbtx logs metrics fullstack
 ```
 
 Both runners execute every selected package with the `wasm` and `native`

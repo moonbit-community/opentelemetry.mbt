@@ -281,5 +281,5 @@ fn _semantic_convention_attribute() -> Array[@opentelemetry.KeyValue] {
 
 Collector-backed OTLP integration tests live in [`integration/otlp/README.md`](integration/otlp/README.md)
 and run through the helper scripts
-`integration/otlp/scripts/test_with_docker.mjs` or
-`integration/otlp/scripts/test_with_binary.mjs`.
+`moon run --target native integration/otlp/scripts/test_with_docker.mbtx` or
+`moon run --target native integration/otlp/scripts/test_with_binary.mbtx`.

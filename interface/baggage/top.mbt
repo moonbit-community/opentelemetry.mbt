@@ -18,7 +18,7 @@ pub struct BaggageMetadata {
 pub extend BaggageMetadata with Eq::{not_equal, equal}
 
 ///|
-pub extend BaggageMetadata with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend BaggageMetadata with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend BaggageMetadata with Hash::{hash, hash_combine}
@@ -43,7 +43,7 @@ pub struct KeyValueMetadata {
 pub extend KeyValueMetadata with Eq::{not_equal, equal}
 
 ///|
-pub extend KeyValueMetadata with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend KeyValueMetadata with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend KeyValueMetadata with Hash::{hash, hash_combine}

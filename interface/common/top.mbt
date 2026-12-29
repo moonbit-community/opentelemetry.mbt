@@ -10,7 +10,7 @@ pub struct Key {
 pub extend Key with Eq::{not_equal, equal}
 
 ///|
-pub extend Key with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend Key with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend Key with Hash::{hash, hash_combine}
@@ -60,7 +60,7 @@ pub(all) enum Value {
 pub extend Value with Eq::{not_equal, equal}
 
 ///|
-pub extend Value with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend Value with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend Value with Hash::{hash, hash_combine}
@@ -84,7 +84,7 @@ pub struct KeyValue {
 pub extend KeyValue with Eq::{not_equal, equal}
 
 ///|
-pub extend KeyValue with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend KeyValue with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend KeyValue with Hash::{hash, hash_combine}
@@ -221,7 +221,7 @@ pub struct TraceFlags {
 pub extend TraceFlags with Eq::{not_equal, equal}
 
 ///|
-pub extend TraceFlags with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend TraceFlags with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend TraceFlags with Hash::{hash, hash_combine}
@@ -307,7 +307,7 @@ pub struct TraceId {
 pub extend TraceId with Eq::{not_equal, equal}
 
 ///|
-pub extend TraceId with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend TraceId with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend TraceId with Hash::{hash, hash_combine}
@@ -330,7 +330,7 @@ pub struct SpanId {
 pub extend SpanId with Eq::{not_equal, equal}
 
 ///|
-pub extend SpanId with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend SpanId with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend SpanId with Hash::{hash, hash_combine}
@@ -611,13 +611,7 @@ pub struct InstrumentationScope {
 pub extend InstrumentationScope with Eq::{not_equal, equal}
 
 ///|
-pub extend InstrumentationScope with Compare::{
-  op_lt,
-  op_le,
-  op_ge,
-  compare,
-  op_gt,
-}
+pub extend InstrumentationScope with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend InstrumentationScope with Hash::{hash, hash_combine}

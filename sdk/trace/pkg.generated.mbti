@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/opentelemetry/sdk/trace"
 
 import {
@@ -27,14 +27,14 @@ pub struct BatchConfig {
 pub fn BatchConfig::compare(Self, Self) -> Int32
 pub fn BatchConfig::default() -> Self
 pub fn BatchConfig::equal(Self, Self) -> Bool
+pub fn BatchConfig::ge(Self, Self) -> Bool
+pub fn BatchConfig::gt(Self, Self) -> Bool
 pub fn BatchConfig::hash(Self) -> Int32
 pub fn BatchConfig::hash_combine(Self, Hasher) -> Unit
+pub fn BatchConfig::le(Self, Self) -> Bool
+pub fn BatchConfig::lt(Self, Self) -> Bool
 pub fn BatchConfig::new(max_queue_size? : Int32, max_export_batch_size? : Int32, scheduled_delay_millis? : Int32, export_timeout_millis? : Int32) -> Self
 pub fn BatchConfig::not_equal(Self, Self) -> Bool
-pub fn BatchConfig::op_ge(Self, Self) -> Bool
-pub fn BatchConfig::op_gt(Self, Self) -> Bool
-pub fn BatchConfig::op_le(Self, Self) -> Bool
-pub fn BatchConfig::op_lt(Self, Self) -> Bool
 pub fn BatchConfig::to_json(Self) -> @json.Json
 pub fn BatchConfig::to_repr(Self) -> @debug.Repr
 pub impl Default for BatchConfig
@@ -108,13 +108,13 @@ pub(all) enum SamplingDecision {
 }
 pub fn SamplingDecision::compare(Self, Self) -> Int32
 pub fn SamplingDecision::equal(Self, Self) -> Bool
+pub fn SamplingDecision::ge(Self, Self) -> Bool
+pub fn SamplingDecision::gt(Self, Self) -> Bool
 pub fn SamplingDecision::hash(Self) -> Int32
 pub fn SamplingDecision::hash_combine(Self, Hasher) -> Unit
+pub fn SamplingDecision::le(Self, Self) -> Bool
+pub fn SamplingDecision::lt(Self, Self) -> Bool
 pub fn SamplingDecision::not_equal(Self, Self) -> Bool
-pub fn SamplingDecision::op_ge(Self, Self) -> Bool
-pub fn SamplingDecision::op_gt(Self, Self) -> Bool
-pub fn SamplingDecision::op_le(Self, Self) -> Bool
-pub fn SamplingDecision::op_lt(Self, Self) -> Bool
 pub fn SamplingDecision::to_json(Self) -> @json.Json
 pub fn SamplingDecision::to_repr(Self) -> @debug.Repr
 
@@ -257,13 +257,13 @@ pub(all) enum SpanKind {
 }
 pub fn SpanKind::compare(Self, Self) -> Int32
 pub fn SpanKind::equal(Self, Self) -> Bool
+pub fn SpanKind::ge(Self, Self) -> Bool
+pub fn SpanKind::gt(Self, Self) -> Bool
 pub fn SpanKind::hash(Self) -> Int32
 pub fn SpanKind::hash_combine(Self, Hasher) -> Unit
+pub fn SpanKind::le(Self, Self) -> Bool
+pub fn SpanKind::lt(Self, Self) -> Bool
 pub fn SpanKind::not_equal(Self, Self) -> Bool
-pub fn SpanKind::op_ge(Self, Self) -> Bool
-pub fn SpanKind::op_gt(Self, Self) -> Bool
-pub fn SpanKind::op_le(Self, Self) -> Bool
-pub fn SpanKind::op_lt(Self, Self) -> Bool
 pub fn SpanKind::to_json(Self) -> @json.Json
 pub fn SpanKind::to_repr(Self) -> @debug.Repr
 
@@ -278,14 +278,14 @@ pub struct SpanLimits {
 pub fn SpanLimits::compare(Self, Self) -> Int32
 pub fn SpanLimits::default() -> Self
 pub fn SpanLimits::equal(Self, Self) -> Bool
+pub fn SpanLimits::ge(Self, Self) -> Bool
+pub fn SpanLimits::gt(Self, Self) -> Bool
 pub fn SpanLimits::hash(Self) -> Int32
 pub fn SpanLimits::hash_combine(Self, Hasher) -> Unit
+pub fn SpanLimits::le(Self, Self) -> Bool
+pub fn SpanLimits::lt(Self, Self) -> Bool
 pub fn SpanLimits::new(max_attributes_per_span? : Int32, max_events_per_span? : Int32, max_links_per_span? : Int32, max_attributes_per_event? : Int32, max_attributes_per_link? : Int32) -> Self
 pub fn SpanLimits::not_equal(Self, Self) -> Bool
-pub fn SpanLimits::op_ge(Self, Self) -> Bool
-pub fn SpanLimits::op_gt(Self, Self) -> Bool
-pub fn SpanLimits::op_le(Self, Self) -> Bool
-pub fn SpanLimits::op_lt(Self, Self) -> Bool
 pub fn SpanLimits::to_json(Self) -> @json.Json
 pub fn SpanLimits::to_repr(Self) -> @debug.Repr
 pub impl Default for SpanLimits
@@ -341,13 +341,13 @@ pub(all) enum StatusCode {
 }
 pub fn StatusCode::compare(Self, Self) -> Int32
 pub fn StatusCode::equal(Self, Self) -> Bool
+pub fn StatusCode::ge(Self, Self) -> Bool
+pub fn StatusCode::gt(Self, Self) -> Bool
 pub fn StatusCode::hash(Self) -> Int32
 pub fn StatusCode::hash_combine(Self, Hasher) -> Unit
+pub fn StatusCode::le(Self, Self) -> Bool
+pub fn StatusCode::lt(Self, Self) -> Bool
 pub fn StatusCode::not_equal(Self, Self) -> Bool
-pub fn StatusCode::op_ge(Self, Self) -> Bool
-pub fn StatusCode::op_gt(Self, Self) -> Bool
-pub fn StatusCode::op_le(Self, Self) -> Bool
-pub fn StatusCode::op_lt(Self, Self) -> Bool
 pub fn StatusCode::to_json(Self) -> @json.Json
 pub fn StatusCode::to_repr(Self) -> @debug.Repr
 

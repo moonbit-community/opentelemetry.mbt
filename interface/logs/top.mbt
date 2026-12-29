@@ -63,7 +63,7 @@ pub(all) enum Severity {
 pub extend Severity with Eq::{not_equal, equal}
 
 ///|
-pub extend Severity with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend Severity with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend Severity with Hash::{hash, hash_combine}

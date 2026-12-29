@@ -36,7 +36,7 @@ pub(all) enum SeverityNumber {
 pub extend SeverityNumber with Eq::{not_equal, equal}
 
 ///|
-pub extend SeverityNumber with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend SeverityNumber with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend SeverityNumber with Hash::{hash, hash_combine}
@@ -176,7 +176,7 @@ pub struct BatchConfig {
 pub extend BatchConfig with Eq::{not_equal, equal}
 
 ///|
-pub extend BatchConfig with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend BatchConfig with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend BatchConfig with Hash::{hash, hash_combine}

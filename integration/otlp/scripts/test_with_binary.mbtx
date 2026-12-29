@@ -1,0 +1,423 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/signal",
+  "moonbitlang/core/async/socket",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+suberror CheckedCommandError {
+  CheckedCommandError(message~ : String, stdout~ : String, stderr~ : String)
+}
+
+///|
+async fn write_stderr(message : String) -> Unit {
+  @stdio.stderr.text.write(message) catch {
+    _ => ()
+  }
+}
+
+///|
+async fn write_stdout(message : String) -> Unit {
+  @stdio.stdout.text.write(message) catch {
+    _ => ()
+  }
+}
+
+///|
+async fn find_integration_root() -> String {
+  let mut dir = @path.Path(@fs.realpath("."))
+  for ;; {
+    let direct = dir.join(@path.Path("otel-collector-config.yaml")).to_string()
+    if @fs.exists(direct) {
+      return dir.to_string()
+    }
+    let nested = dir.join(@path.Path("integration/otlp"))
+    let nested_config = nested
+      .join(@path.Path("otel-collector-config.yaml"))
+      .to_string()
+    if @fs.exists(nested_config) {
+      return @fs.realpath(nested.to_string())
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      break
+    }
+    dir = parent
+  }
+  fail("could not locate integration/otlp module root")
+}
+
+///|
+async fn run_checked(
+  command : String,
+  args : Array[String],
+  capture_output~ : Bool = false,
+  cwd? : StringView,
+  extra_env? : Map[String, String],
+) -> String {
+  let result = if capture_output {
+    @process.run(
+      command,
+      args,
+      cwd?,
+      extra_env?,
+      stdin=Inherit,
+      stdout=Collect,
+      stderr=Collect,
+      accepted_exit_code=_ => true,
+    )
+  } else {
+    @process.run(
+      command,
+      args,
+      cwd?,
+      extra_env?,
+      stdin=Inherit,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=_ => true,
+    )
+  }
+  if result.exit_code != 0 {
+    let out = if capture_output {
+      result.stdout_text() catch {
+        _ => ""
+      }
+    } else {
+      ""
+    }
+    let err = if capture_output {
+      result.stderr_text() catch {
+        _ => ""
+      }
+    } else {
+      ""
+    }
+    raise CheckedCommandError(
+      message="\{command} exited with code \{result.exit_code}",
+      stdout=out,
+      stderr=err,
+    )
+  }
+  if capture_output {
+    result.stdout_text()
+  } else {
+    ""
+  }
+}
+
+///|
+async fn wait_for_port(
+  host : String,
+  port : Int32,
+  collector_exited : Ref[Int32?],
+  attempts~ : Int32 = 120,
+  sleep_ms~ : Int32 = 250,
+) -> Bool {
+  let port_u16 = port.to_uint16()
+  for _ in 0..<attempts {
+    if collector_exited.val is Some(_) {
+      return false
+    }
+    let ready = @async.with_timeout_opt(sleep_ms, () => {
+      let tcp = @socket.Tcp::connect_to_host(host, port=port_u16)
+      tcp.close()
+      true
+    }) catch {
+      _ => None
+    }
+    if ready is Some(true) {
+      return true
+    }
+    @async.sleep(sleep_ms)
+  }
+  false
+}
+
+///|
+async fn reset_output_for_package(
+  pkg : String,
+  traces_file : String,
+  logs_file : String,
+  metrics_file : String,
+) -> Unit {
+  match pkg {
+    "traces" => @fs.write_text(traces_file, "", create_mode=CreateOrTruncate)
+    "logs" => @fs.write_text(logs_file, "", create_mode=CreateOrTruncate)
+    "metrics" => @fs.write_text(metrics_file, "", create_mode=CreateOrTruncate)
+    "fullstack" => {
+      @fs.write_text(traces_file, "", create_mode=CreateOrTruncate)
+      @fs.write_text(logs_file, "", create_mode=CreateOrTruncate)
+      @fs.write_text(metrics_file, "", create_mode=CreateOrTruncate)
+    }
+    _ => fail("unknown package: \{pkg}")
+  }
+}
+
+///|
+fn build_local_config(
+  collector_host : String,
+  collector_port : Int32,
+  traces_file : String,
+  logs_file : String,
+  metrics_file : String,
+) -> String {
+  [
+    "receivers:",
+    "  otlp:",
+    "    protocols:",
+    "      http:",
+    "        endpoint: \{collector_host}:\{collector_port}",
+    "",
+    "exporters:",
+    "  file/traces:",
+    "    path: \{traces_file}",
+    "  file/logs:",
+    "    path: \{logs_file}",
+    "    rotation:",
+    "  file/metrics:",
+    "    path: \{metrics_file}",
+    "",
+    "service:",
+    "  pipelines:",
+    "    traces:",
+    "      receivers: [otlp]",
+    "      exporters: [file/traces]",
+    "    logs:",
+    "      receivers: [otlp]",
+    "      exporters: [file/logs]",
+    "    metrics:",
+    "      receivers: [otlp]",
+    "      exporters: [file/metrics]",
+    "",
+  ].join("\n")
+}
+
+///|
+fn main {
+  @signal.set_global_cancellation_signals([SIGINT, SIGTERM, SIGHUP])
+
+  let valid_packages = ["traces", "logs", "metrics", "fullstack"]
+  let targets = ["wasm", "native"]
+  let cli_args = @env.args()
+  let selected_packages : Array[String] = if cli_args.length() <= 1 {
+    ["traces", "logs", "metrics", "fullstack"]
+  } else {
+    let pkgs : Array[String] = []
+    for i in 1..<cli_args.length() {
+      pkgs.push(cli_args[i])
+    }
+    pkgs
+  }
+
+  for pkg in selected_packages {
+    if !valid_packages.contains(pkg) {
+      write_stderr("unknown package: \{pkg}\n")
+      @env.exit(1)
+    }
+  }
+
+  let module_root = find_integration_root() catch {
+    err => {
+      write_stderr("\{err}\n")
+      @env.exit(1)
+    }
+  }
+
+  let moon_bin = @env.get_env_var("MOON_BIN").unwrap_or("moon")
+  let otelcol_version = @env.get_env_var("OTELCOL_VERSION").unwrap_or("0.150.1")
+  let home_dir = @env.get_env_var("HOME").unwrap_or("")
+  let default_otelcol_dir = @path.Path(home_dir)
+    .join(@path.Path(".local/opt/otelcol"))
+    .join(@path.Path(otelcol_version))
+    .to_string()
+  let otelcol_dir = @env.get_env_var("OTELCOL_DIR").unwrap_or(
+    default_otelcol_dir,
+  )
+  let otelcol_bin = @env.get_env_var("OTELCOL_BIN").unwrap_or(
+    @path.Path(otelcol_dir).join(@path.Path("otelcol")).to_string(),
+  )
+  let collector_host = @env.get_env_var("OTELCOL_HOST").unwrap_or("127.0.0.1")
+  let port_env = @env.get_env_var("OTELCOL_PORT")
+  let collector_port_text = port_env.unwrap_or("43181")
+  let collector_port = @string.parse_int(collector_port_text, radix=10) catch {
+    _ => {
+      let display = port_env.unwrap_or("<unset>")
+      write_stderr("invalid OTELCOL_PORT: \{display}\n")
+      @env.exit(1)
+    }
+  }
+  if collector_port <= 0 || collector_port > 65535 {
+    let display = port_env.unwrap_or("<unset>")
+    write_stderr("invalid OTELCOL_PORT: \{display}\n")
+    @env.exit(1)
+  }
+
+  let root_path = @path.Path(module_root)
+  let actual_dir = root_path.join(@path.Path("actual"))
+  let traces_file = actual_dir.join(@path.Path("traces.json")).to_string()
+  let logs_file = actual_dir.join(@path.Path("logs.json")).to_string()
+  let metrics_file = actual_dir.join(@path.Path("metrics.json")).to_string()
+
+  let temp_dir = try {
+    @fs.mkdir(actual_dir.to_string(), recursive=true, allow_existing=true)
+    for file_path in [traces_file, logs_file, metrics_file] {
+      @fs.write_text(file_path, "", create_mode=CreateOrTruncate)
+      @fs.chmod(file_path, 0o666)
+    }
+    let dir = @fs.tmpdir(prefix="otelcol-mbt-")
+    let config_path = @path.Path(dir)
+      .join(@path.Path("otelcol-local.yaml"))
+      .to_string()
+    @fs.write_text(
+      config_path,
+      build_local_config(
+        collector_host, collector_port, traces_file, logs_file, metrics_file,
+      ),
+      create_mode=CreateOrTruncate,
+    )
+    dir
+  } catch {
+    err => {
+      write_stderr("\{err}\n")
+      @env.exit(1)
+    }
+  }
+
+  let config_path = @path.Path(temp_dir)
+    .join(@path.Path("otelcol-local.yaml"))
+    .to_string()
+  let cleaned_up : Ref[Bool] = Ref(false)
+  let cleanup_temp_dir : async () -> Unit nocancel = () => {
+    if cleaned_up.val {
+      return
+    }
+    cleaned_up.val = true
+    @fs.remove(temp_dir, recursive=true, allow_missing=true) catch {
+      _ => ()
+    }
+  }
+
+  let collector_logs = StringBuilder()
+  let collector_exited : Ref[Int32?] = Ref(None)
+  let mut failed = false
+
+  @async.with_task_group(group => {
+    group.add_defer(cleanup_temp_dir)
+
+    // Verify the requested otelcol binary is executable before starting any tests.
+    ignore(run_checked(otelcol_bin, ["--version"], capture_output=true))
+
+    let collector = @process.spawn(
+      group,
+      otelcol_bin,
+      ["--config", config_path],
+      cwd=module_root,
+      stdin=Empty,
+      stdout=Collect,
+      stderr=Collect,
+      cancel_handler=@process.graceful_cancel(timeout=5000, signal=SIGINT),
+      accepted_exit_code=_ => true,
+      no_wait=true,
+    )
+
+    group.spawn_bg(no_wait=true, allow_failure=true, () => {
+      defer collector.stdout.close()
+      for ;; {
+        match collector.stdout.text.read() {
+          Some(chunk) => collector_logs.write_string("[stdout] \{chunk}")
+          None => break
+        }
+      }
+    })
+
+    group.spawn_bg(no_wait=true, allow_failure=true, () => {
+      defer collector.stderr.close()
+      for ;; {
+        match collector.stderr.text.read() {
+          Some(chunk) => collector_logs.write_string("[stderr] \{chunk}")
+          None => break
+        }
+      }
+    })
+
+    group.spawn_bg(no_wait=true, allow_failure=true, () => {
+      let code = collector.wait()
+      collector_exited.val = Some(code)
+    })
+
+    group.add_defer(() => collector.cancel())
+
+    let ready = wait_for_port(collector_host, collector_port, collector_exited)
+    if !ready {
+      write_stderr(
+        "collector did not become ready on \{collector_host}:\{collector_port}\n",
+      )
+      if collector_exited.val is Some(code) {
+        write_stderr("collector exited early: code=\{code}\n")
+      }
+      fail(
+        "collector did not become ready on \{collector_host}:\{collector_port}",
+      )
+    }
+
+    let test_env : Map[String, String] = {
+      "OTEL_EXPORTER_OTLP_ENDPOINT": "http://\{collector_host}:\{collector_port}",
+    }
+
+    for target in targets {
+      for pkg in selected_packages {
+        if collector_exited.val is Some(code) {
+          fail("collector exited before running \{target}/\{pkg}: code=\{code}")
+        }
+        reset_output_for_package(pkg, traces_file, logs_file, metrics_file)
+        println("==> moon test --target \{target} \{pkg}")
+        ignore(
+          run_checked(
+            moon_bin,
+            ["test", "--target", target, "--no-parallelize", pkg],
+            cwd=module_root,
+            extra_env=test_env,
+          ),
+        )
+      }
+    }
+
+    println("OTLP integration tests passed for wasm and native.")
+  }) catch {
+    CheckedCommandError(message~, stdout~, stderr~) => {
+      if stdout != "" {
+        write_stdout(stdout)
+      }
+      if stderr != "" {
+        write_stderr(stderr)
+      }
+      let logs = collector_logs.to_string()
+      if logs.trim() != "" {
+        write_stderr(logs)
+      }
+      write_stderr("\{message}\n")
+      failed = true
+    }
+    err => {
+      let logs = collector_logs.to_string()
+      if logs.trim() != "" {
+        write_stderr(logs)
+      }
+      write_stderr("\{err}\n")
+      failed = true
+    }
+  }
+  cleanup_temp_dir()
+  if failed {
+    @env.exit(1)
+  }
+}
