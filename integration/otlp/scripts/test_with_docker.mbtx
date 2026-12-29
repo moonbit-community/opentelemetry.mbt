@@ -1,0 +1,358 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/signal",
+  "moonbitlang/core/async/socket",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+suberror CheckedCommandError {
+  CheckedCommandError(message~ : String, stdout~ : String, stderr~ : String)
+}
+
+///|
+async fn write_stderr(message : String) -> Unit {
+  @stdio.stderr.text.write(message) catch {
+    _ => ()
+  }
+}
+
+///|
+async fn write_stdout(message : String) -> Unit {
+  @stdio.stdout.text.write(message) catch {
+    _ => ()
+  }
+}
+
+///|
+async fn find_integration_root() -> String {
+  let mut dir = @path.Path(@fs.realpath("."))
+  for ;; {
+    let direct = dir.join(@path.Path("otel-collector-config.yaml")).to_string()
+    if @fs.exists(direct) {
+      return dir.to_string()
+    }
+    let nested = dir.join(@path.Path("integration/otlp"))
+    let nested_config = nested
+      .join(@path.Path("otel-collector-config.yaml"))
+      .to_string()
+    if @fs.exists(nested_config) {
+      return @fs.realpath(nested.to_string())
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      break
+    }
+    dir = parent
+  }
+  fail("could not locate integration/otlp module root")
+}
+
+///|
+async fn run_checked(
+  command : String,
+  args : Array[String],
+  capture_output~ : Bool = false,
+  cwd? : StringView,
+  extra_env? : Map[String, String],
+) -> String {
+  let result = if capture_output {
+    @process.run(
+      command,
+      args,
+      cwd?,
+      extra_env?,
+      stdin=Inherit,
+      stdout=Collect,
+      stderr=Collect,
+      accepted_exit_code=_ => true,
+    )
+  } else {
+    @process.run(
+      command,
+      args,
+      cwd?,
+      extra_env?,
+      stdin=Inherit,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=_ => true,
+    )
+  }
+  if result.exit_code != 0 {
+    let out = if capture_output {
+      result.stdout_text() catch {
+        _ => ""
+      }
+    } else {
+      ""
+    }
+    let err = if capture_output {
+      result.stderr_text() catch {
+        _ => ""
+      }
+    } else {
+      ""
+    }
+    raise CheckedCommandError(
+      message="\{command} exited with code \{result.exit_code}",
+      stdout=out,
+      stderr=err,
+    )
+  }
+  if capture_output {
+    result.stdout_text()
+  } else {
+    ""
+  }
+}
+
+///|
+async fn wait_for_port(
+  host : String,
+  port : Int32,
+  attempts~ : Int32 = 120,
+  sleep_ms~ : Int32 = 250,
+) -> Bool {
+  let port_u16 = port.to_uint16()
+  for _ in 0..<attempts {
+    let ready = @async.with_timeout_opt(sleep_ms, () => {
+      let tcp = @socket.Tcp::connect_to_host(host, port=port_u16)
+      tcp.close()
+      true
+    }) catch {
+      _ => None
+    }
+    if ready is Some(true) {
+      return true
+    }
+    @async.sleep(sleep_ms)
+  }
+  false
+}
+
+///|
+async fn reset_output_for_package(
+  pkg : String,
+  traces_file : String,
+  logs_file : String,
+  metrics_file : String,
+) -> Unit {
+  match pkg {
+    "traces" => @fs.write_text(traces_file, "", create_mode=CreateOrTruncate)
+    "logs" => @fs.write_text(logs_file, "", create_mode=CreateOrTruncate)
+    "metrics" => @fs.write_text(metrics_file, "", create_mode=CreateOrTruncate)
+    "fullstack" => {
+      @fs.write_text(traces_file, "", create_mode=CreateOrTruncate)
+      @fs.write_text(logs_file, "", create_mode=CreateOrTruncate)
+      @fs.write_text(metrics_file, "", create_mode=CreateOrTruncate)
+    }
+    _ => fail("unknown package: \{pkg}")
+  }
+}
+
+///|
+fn parse_port_from_docker_output(stdout : String) -> String {
+  let mut last_line = ""
+  for line in stdout.split("\n") {
+    let trimmed = line.trim().to_owned()
+    if trimmed != "" {
+      last_line = trimmed
+    }
+  }
+  match last_line.rev_find(":") {
+    Some(idx) => last_line[idx + 1:].to_owned()
+    None => ""
+  }
+}
+
+///|
+fn main {
+  @signal.set_global_cancellation_signals([SIGINT, SIGTERM, SIGHUP])
+
+  let valid_packages = ["traces", "logs", "metrics", "fullstack"]
+  let targets = ["wasm", "native"]
+  let cli_args = @env.args()
+  let selected_packages : Array[String] = if cli_args.length() <= 1 {
+    ["traces", "logs", "metrics", "fullstack"]
+  } else {
+    let pkgs : Array[String] = []
+    for i in 1..<cli_args.length() {
+      pkgs.push(cli_args[i])
+    }
+    pkgs
+  }
+
+  for pkg in selected_packages {
+    if !valid_packages.contains(pkg) {
+      write_stderr("unknown package: \{pkg}\n")
+      @env.exit(1)
+    }
+  }
+
+  let module_root = find_integration_root() catch {
+    err => {
+      write_stderr("\{err}\n")
+      @env.exit(1)
+    }
+  }
+
+  let collector_image = @env.get_env_var("OTEL_COLLECTOR_IMAGE").unwrap_or(
+    "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector:0.150.1",
+  )
+  let docker_bin = @env.get_env_var("DOCKER_BIN").unwrap_or("docker")
+  let moon_bin = @env.get_env_var("MOON_BIN").unwrap_or("moon")
+
+  let root_path = @path.Path(module_root)
+  let actual_dir = root_path.join(@path.Path("actual"))
+  let config_path = root_path
+    .join(@path.Path("otel-collector-config.yaml"))
+    .to_string()
+  let traces_file = actual_dir.join(@path.Path("traces.json")).to_string()
+  let logs_file = actual_dir.join(@path.Path("logs.json")).to_string()
+  let metrics_file = actual_dir.join(@path.Path("metrics.json")).to_string()
+
+  try {
+    @fs.mkdir(actual_dir.to_string(), recursive=true, allow_existing=true)
+    for file_path in [traces_file, logs_file, metrics_file] {
+      @fs.write_text(file_path, "", create_mode=CreateOrTruncate)
+      @fs.chmod(file_path, 0o666)
+    }
+  } catch {
+    err => {
+      write_stderr("\{err}\n")
+      @env.exit(1)
+    }
+  }
+
+  let container_id : Ref[String] = Ref("")
+  let cleaned_up : Ref[Bool] = Ref(false)
+  let cleanup : async () -> Unit nocancel = () => {
+    if cleaned_up.val {
+      return
+    }
+    cleaned_up.val = true
+    if container_id.val != "" {
+      @async.protect_from_cancel(() => {
+        ignore(
+          @process.run(
+            docker_bin,
+            ["rm", "-f", container_id.val],
+            stdin=Empty,
+            stdout=Discard,
+            stderr=Discard,
+            accepted_exit_code=_ => true,
+          ) catch {
+            _ => return
+          },
+        )
+      })
+    }
+  }
+
+  let mut failed = false
+  @async.with_task_group(group => {
+    group.add_defer(cleanup)
+
+    let run_stdout = run_checked(
+      docker_bin,
+      [
+        "run",
+        "-d",
+        "--rm",
+        "-P",
+        "-v",
+        "\{config_path}:/etc/otelcol/config.yaml:ro",
+        "-v",
+        "\{traces_file}:/testresults/traces.json",
+        "-v",
+        "\{logs_file}:/testresults/logs.json",
+        "-v",
+        "\{metrics_file}:/testresults/metrics.json",
+        collector_image,
+        "--config=/etc/otelcol/config.yaml",
+      ],
+      capture_output=true,
+    )
+    container_id.val = run_stdout.trim().to_owned()
+
+    let port_stdout = run_checked(
+      docker_bin,
+      ["port", container_id.val, "4318/tcp"],
+      capture_output=true,
+    )
+    let http_port_text = parse_port_from_docker_output(port_stdout)
+    if http_port_text == "" {
+      fail("failed to discover collector OTLP HTTP port")
+    }
+    let http_port = @string.parse_int(http_port_text, radix=10) catch {
+      _ => fail("invalid collector OTLP HTTP port: \{http_port_text}")
+    }
+    if http_port <= 0 || http_port > 65535 {
+      fail("invalid collector OTLP HTTP port: \{http_port_text}")
+    }
+
+    let ready = wait_for_port("127.0.0.1", http_port)
+    if !ready {
+      write_stderr("collector did not become ready on port \{http_port}\n")
+      ignore(
+        @process.run(
+          docker_bin,
+          ["logs", container_id.val],
+          stdin=Inherit,
+          stdout=Inherit,
+          stderr=Inherit,
+          accepted_exit_code=_ => true,
+        ),
+      )
+      fail("collector did not become ready on port \{http_port}")
+    }
+
+    let test_env : Map[String, String] = {
+      "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:\{http_port}",
+    }
+
+    for target in targets {
+      for pkg in selected_packages {
+        reset_output_for_package(pkg, traces_file, logs_file, metrics_file)
+        println("==> moon test --target \{target} \{pkg}")
+        ignore(
+          run_checked(
+            moon_bin,
+            ["test", "--target", target, "--no-parallelize", pkg],
+            cwd=module_root,
+            extra_env=test_env,
+          ),
+        )
+      }
+    }
+
+    println("OTLP integration tests passed for wasm and native.")
+  }) catch {
+    CheckedCommandError(message~, stdout~, stderr~) => {
+      if stdout != "" {
+        write_stdout(stdout)
+      }
+      if stderr != "" {
+        write_stderr(stderr)
+      }
+      write_stderr("\{message}\n")
+      failed = true
+    }
+    err => {
+      write_stderr("\{err}\n")
+      failed = true
+    }
+  }
+  cleanup()
+  if failed {
+    @env.exit(1)
+  }
+}

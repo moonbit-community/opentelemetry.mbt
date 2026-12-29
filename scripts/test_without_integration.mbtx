@@ -1,0 +1,144 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn write_stderr(message : String) -> Unit {
+  @stdio.stderr.text.write(message) catch {
+    _ => ()
+  }
+}
+
+///|
+async fn find_module_root() -> String {
+  let mut dir = @path.Path(@fs.realpath("."))
+  for ;; {
+    let moon_mod = dir.join(@path.Path("moon.mod")).to_string()
+    let moon_work = dir.join(@path.Path("moon.work")).to_string()
+    if @fs.exists(moon_mod) && @fs.exists(moon_work) {
+      return dir.to_string()
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      break
+    }
+    dir = parent
+  }
+  let git_top = @process.run(
+    "git",
+    ["rev-parse", "--show-toplevel"],
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  )
+  if git_top.exit_code == 0 {
+    let root = git_top.stdout_text().trim().to_owned()
+    if root != "" {
+      return root
+    }
+  }
+  fail("could not locate repository root")
+}
+
+///|
+fn main {
+  let module_root = find_module_root() catch {
+    err => {
+      write_stderr("\{err}\n")
+      @env.exit(1)
+    }
+  }
+
+  let git_result = @process.run(
+    "git",
+    ["ls-files", "-z", "--", "moon.pkg", "*/moon.pkg"],
+    cwd=module_root,
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  ) catch {
+    err => {
+      write_stderr("failed to list MoonBit packages: \{err}\n")
+      @env.exit(1)
+    }
+  }
+
+  if git_result.exit_code != 0 {
+    let stderr_text = git_result.stderr_text() catch { _ => "" }
+    write_stderr(stderr_text)
+    @env.exit(git_result.exit_code)
+  }
+
+  let stdout_text = git_result.stdout_text() catch {
+    err => {
+      write_stderr("failed to decode git output: \{err}\n")
+      @env.exit(1)
+    }
+  }
+
+  let packages : Array[String] = []
+  for part in stdout_text.split("\u{0000}") {
+    if part == "" || part.has_prefix("integration/") {
+      continue
+    }
+    if part == "moon.pkg" {
+      packages.push(".")
+    } else {
+      packages.push(@path.Path(part.to_owned()).dirname().to_string())
+    }
+  }
+
+  if packages.is_empty() {
+    write_stderr("no non-integration MoonBit packages found\n")
+    @env.exit(1)
+  }
+
+  let moon_bin = @env.get_env_var("MOON_BIN").unwrap_or("moon")
+  let cli_args = @env.args()
+  let extra_args : Array[String] = []
+  for i in 1..<cli_args.length() {
+    extra_args.push(cli_args[i])
+  }
+
+  let targets = ["wasm", "native"]
+  let mut failed = false
+  for target in targets {
+    println(
+      "Running \{target} tests in \{packages.length()} non-integration packages.",
+    )
+    let args : Array[String] = ["test", "--target", target]
+    for arg in extra_args {
+      args.push(arg)
+    }
+    for pkg in packages {
+      args.push(pkg)
+    }
+    let moon_result = @process.run(
+      moon_bin,
+      args,
+      cwd=module_root,
+      stdin=Inherit,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=_ => true,
+    ) catch {
+      err => {
+        write_stderr("failed to run moon test: \{err}\n")
+        @env.exit(1)
+      }
+    }
+    if moon_result.exit_code != 0 {
+      failed = true
+    }
+  }
+
+  if failed {
+    @env.exit(1)
+  }
+}

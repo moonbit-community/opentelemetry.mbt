@@ -11,7 +11,8 @@ This document defines two supported workflows:
 1. Install a local `otelcol` binary
 2. Run the collector with Docker
 
-The helper scripts under `integration/otlp/scripts/*.mjs` require Node.js.
+The helper scripts under `integration/otlp/scripts/*.mbtx` run with the MoonBit
+toolchain (`moon run --target native ...`).
 
 All examples pin the collector to version `0.150.1`.
 
@@ -22,8 +23,8 @@ All examples pin the collector to version `0.150.1`.
 - Integration test module: `integration/otlp`
 - Collector output directory: `integration/otlp/actual`
 - Docker collector config: `integration/otlp/otel-collector-config.yaml`
-- Local binary runner script: `integration/otlp/scripts/test_with_binary.mjs`
-- Docker runner script: `integration/otlp/scripts/test_with_docker.mjs`
+- Local binary runner script: `integration/otlp/scripts/test_with_binary.mbtx`
+- Docker runner script: `integration/otlp/scripts/test_with_docker.mbtx`
 
 ### Ports
 
@@ -169,9 +170,9 @@ waits for the OTLP HTTP port, runs the selected packages, and then stops the
 collector:
 
 ```bash
-integration/otlp/scripts/test_with_binary.mjs
-integration/otlp/scripts/test_with_binary.mjs traces
-integration/otlp/scripts/test_with_binary.mjs logs metrics fullstack
+moon run --target native integration/otlp/scripts/test_with_binary.mbtx
+moon run --target native integration/otlp/scripts/test_with_binary.mbtx traces
+moon run --target native integration/otlp/scripts/test_with_binary.mbtx logs metrics fullstack
 ```
 
 By default it looks for:
@@ -186,7 +187,7 @@ Override the binary or port when needed:
 OTELCOL_BIN=/custom/path/otelcol \
 OTELCOL_PORT=43181 \
 MOON_BIN=/custom/path/moon \
-  integration/otlp/scripts/test_with_binary.mjs
+  moon run --target native integration/otlp/scripts/test_with_binary.mbtx
 ```
 
 For single-signal validation, run only the relevant command.
@@ -212,7 +213,7 @@ integration/otlp/otel-collector-config.yaml
 This config listens on `4318` inside the container and writes traces, logs, and
 metrics to mounted `/testresults/*.json` files.
 
-`integration/otlp/scripts/test_with_docker.mjs` is responsible for:
+`integration/otlp/scripts/test_with_docker.mbtx` is responsible for:
 
 - starting the collector container
 - mounting the config file and output files into the container
@@ -221,7 +222,7 @@ metrics to mounted `/testresults/*.json` files.
 - running `traces`, `logs`, `metrics`, and `fullstack` sequentially
 - cleaning up the container on exit
 
-`integration/otlp/scripts/test_with_docker.mjs` uses a pinned collector image
+`integration/otlp/scripts/test_with_docker.mbtx` uses a pinned collector image
 by default when `OTEL_COLLECTOR_IMAGE` is unset. Override the image only when
 you need to test another collector version.
 
@@ -236,15 +237,15 @@ export OTEL_COLLECTOR_IMAGE="ghcr.io/open-telemetry/opentelemetry-collector-rele
 Run the full integration suite:
 
 ```bash
-integration/otlp/scripts/test_with_docker.mjs
+moon run --target native integration/otlp/scripts/test_with_docker.mbtx
 ```
 
 Run a subset:
 
 ```bash
-integration/otlp/scripts/test_with_docker.mjs traces
+moon run --target native integration/otlp/scripts/test_with_docker.mbtx traces
 
-integration/otlp/scripts/test_with_docker.mjs logs metrics fullstack
+moon run --target native integration/otlp/scripts/test_with_docker.mbtx logs metrics fullstack
 ```
 
 If `docker` or `moon` is not on the default path, override them:
@@ -252,7 +253,7 @@ If `docker` or `moon` is not on the default path, override them:
 ```bash
 DOCKER_BIN=/custom/path/docker \
 MOON_BIN=/custom/path/moon \
-  integration/otlp/scripts/test_with_docker.mjs
+  moon run --target native integration/otlp/scripts/test_with_docker.mbtx
 ```
 
 ### 3. When to Use This Path
@@ -290,7 +291,7 @@ files under `integration/otlp/expected/`.
 
 ### Docker Port Never Becomes Ready
 
-`integration/otlp/scripts/test_with_docker.mjs` waits for the mapped container port to become
+`integration/otlp/scripts/test_with_docker.mbtx` waits for the mapped container port to become
 reachable. If the script times out, check:
 
 - whether the Docker daemon is healthy

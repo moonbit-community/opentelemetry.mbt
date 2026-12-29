@@ -17,18 +17,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
       - name: install
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> $GITHUB_PATH
 
-      - name: node / docker version
+      - name: docker version
         run: |
-          node --version
           docker version
           docker pull "$OTEL_COLLECTOR_IMAGE"
 
@@ -51,8 +46,8 @@ jobs:
       
       - name: moon test
         run: |
-          node scripts/test_without_integration.mjs
+          moon run --target native scripts/test_without_integration.mbtx
 
       - name: opentelemetry integration test
         run: |
-          node integration/otlp/scripts/test_with_docker.mjs
+          moon run --target native integration/otlp/scripts/test_with_docker.mbtx

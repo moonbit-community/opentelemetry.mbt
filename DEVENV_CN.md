@@ -10,7 +10,7 @@ OTLP/HTTP 请求并将结果写入 JSON 文件的 OpenTelemetry Collector。
 1. 本地安装 `otelcol` 二进制
 2. 使用 Docker 运行 collector 容器
 
-`integration/otlp/scripts/*.mjs` 下的辅助脚本依赖 Node.js。
+`integration/otlp/scripts/*.mbtx` 下的辅助脚本直接通过 MoonBit 工具链（`moon run --target native ...`）运行。
 
 本文档中的 collector 版本示例统一固定为 `0.150.1`。
 
@@ -21,8 +21,8 @@ OTLP/HTTP 请求并将结果写入 JSON 文件的 OpenTelemetry Collector。
 - 集成测试模块：`integration/otlp`
 - collector 输出目录：`integration/otlp/actual`
 - Docker collector 配置：`integration/otlp/otel-collector-config.yaml`
-- 本地二进制运行脚本：`integration/otlp/scripts/test_with_binary.mjs`
-- Docker 运行脚本：`integration/otlp/scripts/test_with_docker.mjs`
+- 本地二进制运行脚本：`integration/otlp/scripts/test_with_binary.mbtx`
+- Docker 运行脚本：`integration/otlp/scripts/test_with_docker.mbtx`
 
 ### 端口
 
@@ -165,9 +165,9 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:43181 \
 执行选定测试，并在结束后停止 collector：
 
 ```bash
-integration/otlp/scripts/test_with_binary.mjs
-integration/otlp/scripts/test_with_binary.mjs traces
-integration/otlp/scripts/test_with_binary.mjs logs metrics fullstack
+moon run --target native integration/otlp/scripts/test_with_binary.mbtx
+moon run --target native integration/otlp/scripts/test_with_binary.mbtx traces
+moon run --target native integration/otlp/scripts/test_with_binary.mbtx logs metrics fullstack
 ```
 
 默认会查找：
@@ -182,7 +182,7 @@ $HOME/.local/opt/otelcol/0.150.1/otelcol
 OTELCOL_BIN=/custom/path/otelcol \
 OTELCOL_PORT=43181 \
 MOON_BIN=/custom/path/moon \
-  integration/otlp/scripts/test_with_binary.mjs
+  moon run --target native integration/otlp/scripts/test_with_binary.mbtx
 ```
 
 只验证单个信号时，保留对应命令即可。
@@ -208,7 +208,7 @@ integration/otlp/otel-collector-config.yaml
 该配置在容器内监听 `4318`，并将 traces、logs、metrics 分别写入挂载后的
 `/testresults/*.json`。
 
-`integration/otlp/scripts/test_with_docker.mjs` 会负责：
+`integration/otlp/scripts/test_with_docker.mbtx` 会负责：
 
 - 启动 collector 容器
 - 将配置文件和输出文件挂载进容器
@@ -217,7 +217,7 @@ integration/otlp/otel-collector-config.yaml
 - 顺序执行 `traces`、`logs`、`metrics`、`fullstack` 测试
 - 在退出时清理容器
 
-`integration/otlp/scripts/test_with_docker.mjs` 在未设置
+`integration/otlp/scripts/test_with_docker.mbtx` 在未设置
 `OTEL_COLLECTOR_IMAGE` 时会使用脚本内固定的 collector 镜像。只有需要测试
 其他 collector 版本时才需要覆盖该变量。
 
@@ -232,15 +232,15 @@ export OTEL_COLLECTOR_IMAGE="ghcr.io/open-telemetry/opentelemetry-collector-rele
 执行完整集成测试：
 
 ```bash
-integration/otlp/scripts/test_with_docker.mjs
+moon run --target native integration/otlp/scripts/test_with_docker.mbtx
 ```
 
 执行部分信号：
 
 ```bash
-integration/otlp/scripts/test_with_docker.mjs traces
+moon run --target native integration/otlp/scripts/test_with_docker.mbtx traces
 
-integration/otlp/scripts/test_with_docker.mjs logs metrics fullstack
+moon run --target native integration/otlp/scripts/test_with_docker.mbtx logs metrics fullstack
 ```
 
 如果 `docker` 或 `moon` 不在默认路径，也可以覆盖：
@@ -248,7 +248,7 @@ integration/otlp/scripts/test_with_docker.mjs logs metrics fullstack
 ```bash
 DOCKER_BIN=/custom/path/docker \
 MOON_BIN=/custom/path/moon \
-  integration/otlp/scripts/test_with_docker.mjs
+  moon run --target native integration/otlp/scripts/test_with_docker.mbtx
 ```
 
 ### 3. 适用场景
@@ -285,7 +285,7 @@ collector 未启动，或测试侧 `OTEL_EXPORTER_OTLP_ENDPOINT` 与 collector �
 
 ### Docker 端口未就绪
 
-`integration/otlp/scripts/test_with_docker.mjs` 会等待容器映射端口可连接。如果脚本超时退出，
+`integration/otlp/scripts/test_with_docker.mbtx` 会等待容器映射端口可连接。如果脚本超时退出，
 需要检查：
 
 - Docker daemon 是否正常
