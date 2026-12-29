@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/opentelemetry/interface/common"
 
 import {
@@ -23,14 +23,14 @@ pub fn InstrumentationScope::builder(StringView) -> InstrumentationScopeBuilder
 pub fn InstrumentationScope::compare(Self, Self) -> Int32
 pub fn InstrumentationScope::default() -> Self
 pub fn InstrumentationScope::equal(Self, Self) -> Bool
+pub fn InstrumentationScope::ge(Self, Self) -> Bool
+pub fn InstrumentationScope::gt(Self, Self) -> Bool
 pub fn InstrumentationScope::hash(Self) -> Int32
 pub fn InstrumentationScope::hash_combine(Self, Hasher) -> Unit
+pub fn InstrumentationScope::le(Self, Self) -> Bool
+pub fn InstrumentationScope::lt(Self, Self) -> Bool
 pub fn InstrumentationScope::name(Self) -> String
 pub fn InstrumentationScope::not_equal(Self, Self) -> Bool
-pub fn InstrumentationScope::op_ge(Self, Self) -> Bool
-pub fn InstrumentationScope::op_gt(Self, Self) -> Bool
-pub fn InstrumentationScope::op_le(Self, Self) -> Bool
-pub fn InstrumentationScope::op_lt(Self, Self) -> Bool
 pub fn InstrumentationScope::schema_url(Self) -> String?
 pub fn InstrumentationScope::to_json(Self) -> @json.Json
 pub fn InstrumentationScope::to_repr(Self) -> @debug.Repr
@@ -56,14 +56,14 @@ pub fn Key::as_string(Self) -> String
 pub fn Key::compare(Self, Self) -> Int32
 pub fn Key::default() -> Self
 pub fn Key::equal(Self, Self) -> Bool
+pub fn Key::ge(Self, Self) -> Bool
+pub fn Key::gt(Self, Self) -> Bool
 pub fn Key::hash(Self) -> Int32
 pub fn Key::hash_combine(Self, Hasher) -> Unit
+pub fn Key::le(Self, Self) -> Bool
+pub fn Key::lt(Self, Self) -> Bool
 pub fn Key::new(StringView) -> Self
 pub fn Key::not_equal(Self, Self) -> Bool
-pub fn Key::op_ge(Self, Self) -> Bool
-pub fn Key::op_gt(Self, Self) -> Bool
-pub fn Key::op_le(Self, Self) -> Bool
-pub fn Key::op_lt(Self, Self) -> Bool
 pub fn Key::to_json(Self) -> @json.Json
 pub fn Key::to_repr(Self) -> @debug.Repr
 pub impl Default for Key
@@ -75,14 +75,14 @@ pub struct KeyValue {
 }
 pub fn KeyValue::compare(Self, Self) -> Int32
 pub fn KeyValue::equal(Self, Self) -> Bool
+pub fn KeyValue::ge(Self, Self) -> Bool
+pub fn KeyValue::gt(Self, Self) -> Bool
 pub fn KeyValue::hash(Self) -> Int32
 pub fn KeyValue::hash_combine(Self, Hasher) -> Unit
+pub fn KeyValue::le(Self, Self) -> Bool
+pub fn KeyValue::lt(Self, Self) -> Bool
 pub fn KeyValue::new(StringView, Value) -> Self
 pub fn KeyValue::not_equal(Self, Self) -> Bool
-pub fn KeyValue::op_ge(Self, Self) -> Bool
-pub fn KeyValue::op_gt(Self, Self) -> Bool
-pub fn KeyValue::op_le(Self, Self) -> Bool
-pub fn KeyValue::op_lt(Self, Self) -> Bool
 pub fn KeyValue::to_json(Self) -> @json.Json
 pub fn KeyValue::to_repr(Self) -> @debug.Repr
 
@@ -121,15 +121,15 @@ pub fn SpanId::default() -> Self
 pub fn SpanId::equal(Self, Self) -> Bool
 pub fn SpanId::from_bytes(Bytes) -> Self?
 pub fn SpanId::from_hex(StringView) -> Self?
+pub fn SpanId::ge(Self, Self) -> Bool
+pub fn SpanId::gt(Self, Self) -> Bool
 pub fn SpanId::hash(Self) -> Int32
 pub fn SpanId::hash_combine(Self, Hasher) -> Unit
 pub fn SpanId::invalid() -> Self
 pub fn SpanId::is_valid(Self) -> Bool
+pub fn SpanId::le(Self, Self) -> Bool
+pub fn SpanId::lt(Self, Self) -> Bool
 pub fn SpanId::not_equal(Self, Self) -> Bool
-pub fn SpanId::op_ge(Self, Self) -> Bool
-pub fn SpanId::op_gt(Self, Self) -> Bool
-pub fn SpanId::op_le(Self, Self) -> Bool
-pub fn SpanId::op_lt(Self, Self) -> Bool
 pub fn SpanId::to_hex(Self) -> String
 pub fn SpanId::to_json(Self) -> @json.Json
 pub fn SpanId::to_repr(Self) -> @debug.Repr
@@ -143,15 +143,15 @@ pub fn TraceFlags::compare(Self, Self) -> Int32
 pub fn TraceFlags::default() -> Self
 pub fn TraceFlags::equal(Self, Self) -> Bool
 pub fn TraceFlags::from_hex(StringView) -> Self?
+pub fn TraceFlags::ge(Self, Self) -> Bool
+pub fn TraceFlags::gt(Self, Self) -> Bool
 pub fn TraceFlags::hash(Self) -> Int32
 pub fn TraceFlags::hash_combine(Self, Hasher) -> Unit
 pub fn TraceFlags::is_sampled(Self) -> Bool
+pub fn TraceFlags::le(Self, Self) -> Bool
+pub fn TraceFlags::lt(Self, Self) -> Bool
 pub fn TraceFlags::new(UInt32) -> Self
 pub fn TraceFlags::not_equal(Self, Self) -> Bool
-pub fn TraceFlags::op_ge(Self, Self) -> Bool
-pub fn TraceFlags::op_gt(Self, Self) -> Bool
-pub fn TraceFlags::op_le(Self, Self) -> Bool
-pub fn TraceFlags::op_lt(Self, Self) -> Bool
 pub fn TraceFlags::to_hex(Self) -> String
 pub fn TraceFlags::to_json(Self) -> @json.Json
 pub fn TraceFlags::to_repr(Self) -> @debug.Repr
@@ -168,15 +168,15 @@ pub fn TraceId::default() -> Self
 pub fn TraceId::equal(Self, Self) -> Bool
 pub fn TraceId::from_bytes(Bytes) -> Self?
 pub fn TraceId::from_hex(StringView) -> Self?
+pub fn TraceId::ge(Self, Self) -> Bool
+pub fn TraceId::gt(Self, Self) -> Bool
 pub fn TraceId::hash(Self) -> Int32
 pub fn TraceId::hash_combine(Self, Hasher) -> Unit
 pub fn TraceId::invalid() -> Self
 pub fn TraceId::is_valid(Self) -> Bool
+pub fn TraceId::le(Self, Self) -> Bool
+pub fn TraceId::lt(Self, Self) -> Bool
 pub fn TraceId::not_equal(Self, Self) -> Bool
-pub fn TraceId::op_ge(Self, Self) -> Bool
-pub fn TraceId::op_gt(Self, Self) -> Bool
-pub fn TraceId::op_le(Self, Self) -> Bool
-pub fn TraceId::op_lt(Self, Self) -> Bool
 pub fn TraceId::to_hex(Self) -> String
 pub fn TraceId::to_json(Self) -> @json.Json
 pub fn TraceId::to_repr(Self) -> @debug.Repr
@@ -211,13 +211,13 @@ pub(all) enum Value {
 }
 pub fn Value::compare(Self, Self) -> Int32
 pub fn Value::equal(Self, Self) -> Bool
+pub fn Value::ge(Self, Self) -> Bool
+pub fn Value::gt(Self, Self) -> Bool
 pub fn Value::hash(Self) -> Int32
 pub fn Value::hash_combine(Self, Hasher) -> Unit
+pub fn Value::le(Self, Self) -> Bool
+pub fn Value::lt(Self, Self) -> Bool
 pub fn Value::not_equal(Self, Self) -> Bool
-pub fn Value::op_ge(Self, Self) -> Bool
-pub fn Value::op_gt(Self, Self) -> Bool
-pub fn Value::op_le(Self, Self) -> Bool
-pub fn Value::op_lt(Self, Self) -> Bool
 pub fn Value::to_json(Self) -> @json.Json
 pub fn Value::to_repr(Self) -> @debug.Repr
 

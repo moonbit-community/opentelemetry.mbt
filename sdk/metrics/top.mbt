@@ -19,7 +19,7 @@ pub(all) enum InstrumentKind {
 pub extend InstrumentKind with Eq::{not_equal, equal}
 
 ///|
-pub extend InstrumentKind with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend InstrumentKind with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend InstrumentKind with Hash::{hash, hash_combine}
@@ -125,7 +125,7 @@ pub(all) enum Temporality {
 pub extend Temporality with Eq::{not_equal, equal}
 
 ///|
-pub extend Temporality with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend Temporality with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend Temporality with Hash::{hash, hash_combine}

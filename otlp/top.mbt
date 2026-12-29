@@ -84,7 +84,7 @@ pub(all) enum Protocol {
 pub extend Protocol with Eq::{not_equal, equal}
 
 ///|
-pub extend Protocol with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend Protocol with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend Protocol with Hash::{hash, hash_combine}
@@ -119,7 +119,7 @@ pub(all) enum Compression {
 pub extend Compression with Eq::{not_equal, equal}
 
 ///|
-pub extend Compression with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend Compression with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend Compression with Hash::{hash, hash_combine}
@@ -144,13 +144,7 @@ pub(all) enum ExporterBuildError {
 pub extend ExporterBuildError with Eq::{not_equal, equal}
 
 ///|
-pub extend ExporterBuildError with Compare::{
-  op_lt,
-  op_le,
-  op_ge,
-  compare,
-  op_gt,
-}
+pub extend ExporterBuildError with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend ExporterBuildError with Hash::{hash, hash_combine}

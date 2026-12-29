@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/opentelemetry/interface/baggage"
 
 import {
@@ -41,14 +41,14 @@ pub fn BaggageMetadata::as_string(Self) -> String
 pub fn BaggageMetadata::compare(Self, Self) -> Int32
 pub fn BaggageMetadata::default() -> Self
 pub fn BaggageMetadata::equal(Self, Self) -> Bool
+pub fn BaggageMetadata::ge(Self, Self) -> Bool
+pub fn BaggageMetadata::gt(Self, Self) -> Bool
 pub fn BaggageMetadata::hash(Self) -> Int32
 pub fn BaggageMetadata::hash_combine(Self, Hasher) -> Unit
+pub fn BaggageMetadata::le(Self, Self) -> Bool
+pub fn BaggageMetadata::lt(Self, Self) -> Bool
 pub fn BaggageMetadata::new(StringView) -> Self
 pub fn BaggageMetadata::not_equal(Self, Self) -> Bool
-pub fn BaggageMetadata::op_ge(Self, Self) -> Bool
-pub fn BaggageMetadata::op_gt(Self, Self) -> Bool
-pub fn BaggageMetadata::op_le(Self, Self) -> Bool
-pub fn BaggageMetadata::op_lt(Self, Self) -> Bool
 pub fn BaggageMetadata::to_json(Self) -> @json.Json
 pub fn BaggageMetadata::to_repr(Self) -> @debug.Repr
 pub impl Default for BaggageMetadata
@@ -61,14 +61,14 @@ pub struct KeyValueMetadata {
 }
 pub fn KeyValueMetadata::compare(Self, Self) -> Int32
 pub fn KeyValueMetadata::equal(Self, Self) -> Bool
+pub fn KeyValueMetadata::ge(Self, Self) -> Bool
+pub fn KeyValueMetadata::gt(Self, Self) -> Bool
 pub fn KeyValueMetadata::hash(Self) -> Int32
 pub fn KeyValueMetadata::hash_combine(Self, Hasher) -> Unit
+pub fn KeyValueMetadata::le(Self, Self) -> Bool
+pub fn KeyValueMetadata::lt(Self, Self) -> Bool
 pub fn KeyValueMetadata::new(StringView, StringView, metadata? : BaggageMetadata) -> Self
 pub fn KeyValueMetadata::not_equal(Self, Self) -> Bool
-pub fn KeyValueMetadata::op_ge(Self, Self) -> Bool
-pub fn KeyValueMetadata::op_gt(Self, Self) -> Bool
-pub fn KeyValueMetadata::op_le(Self, Self) -> Bool
-pub fn KeyValueMetadata::op_lt(Self, Self) -> Bool
 pub fn KeyValueMetadata::to_json(Self) -> @json.Json
 pub fn KeyValueMetadata::to_repr(Self) -> @debug.Repr
 

@@ -17,7 +17,7 @@ pub extend OTelSdkError with Debug::{to_repr}
 pub extend OTelSdkError with Eq::{not_equal, equal}
 
 ///|
-pub extend OTelSdkError with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend OTelSdkError with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend OTelSdkError with Hash::{hash, hash_combine}
